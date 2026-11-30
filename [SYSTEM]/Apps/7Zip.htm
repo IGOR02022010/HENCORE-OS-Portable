@@ -13,14 +13,14 @@
     --border: #2d333d;
     --text: #e6edf3;
     --muted: #8b949e;
-    --accent: #4f8cff;
-    --accent-hover: #3d7bf0;
+    --accent: RGBA(255,102,0, 0.8);
+    --accent-hover: RGB(255,102,0);
     --ok: #3fb950;
     --warn: #f0883e;
     --danger: #f85149;
   }
   html, body {
-    background: var(--panel);
+    background: var(--panel); color: #e6edf3;
   }
 
   .container {
@@ -151,7 +151,7 @@
 
     <!-- РЕЖИМ: УПАКОВКА -->
     <div id="packMode">
-      <h2>Создание архива</h2>
+      <h2>Создание архива 🍑</h2>
 
       <label>Файлы с устройства (можно сразу несколько)</label>
       <input type="file" id="packInput" multiple>
@@ -179,7 +179,7 @@
 
     <!-- РЕЖИМ: РАСПАКОВКА -->
     <div id="unpackMode" class="hidden">
-      <h2>Распаковка архива</h2>
+      <h2>Распаковка архива 🍑</h2>
 
       <label>ZIP-файл с устройства</label>
       <input type="file" id="unpackInput" accept=".zip">

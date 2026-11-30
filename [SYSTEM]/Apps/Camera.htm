@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+  .buttongreynormal{cursor: pointer; background: #393939; border: 1px solid #575757; border-radius: 3px; padding: 6px 7px; color: #f0f0f0; margin:2px; margin-Left:4px}
+  </style>
+  <video  id="video" width="640" height="480" style="border-radius: 8px; border: 1px solid rgba(255,255,255,0.5);" autoplay></video>
+
+  
+  <div>
+  
+<button  class="buttongreynormal" id="takePhoto" disabled>Сделать фото</button>
+    <button  class="buttongreynormal" id="startCamera">Включить камеру</button>
+    
+    <button  class="buttongreynormal" id="startVideo" disabled>Начать запись видео</button>
+    <button  class="buttongreynormal" id="stopVideo" disabled>Остановить запись</button>
+  </div>
+
+  
+  <canvas id="canvas" width="640" height="480"></canvas>
+
+  
+  <div   id="downloads" style="margin-top: 20px; display: none;">
+    <a class="BUTTON2" id="downloadPhoto" download="HENCORE_20991007_IMG_Pro.png">Скачать фото</a>
+    <a  class="BUTTON2" id="downloadVideo" download="HENCORE_20991007_VID_Pro.mp4">Скачать видео</a>
+    <button id="retake">Удалить</button>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const context = canvas.getContext('2d');
+    const startCameraBtn = document.getElementById('startCamera');
+    const takePhotoBtn = document.getElementById('takePhoto');
+    const startVideoBtn = document.getElementById('startVideo');
+    const stopVideoBtn = document.getElementById('stopVideo');
+    const downloadsDiv = document.getElementById('downloads');
+    const downloadPhotoLink = document.getElementById('downloadPhoto');
+    const downloadVideoLink = document.getElementById('downloadVideo');
+    const retakeBtn = document.getElementById('retake');
+
+    let stream;
+    let mediaRecorder;
+    let chunks = [];
+
+    // Включить камеру
+    startCameraBtn.addEventListener('click', async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        video.srcObject = stream;
+        
+        takePhotoBtn.disabled = false;
+        startVideoBtn.disabled = false;
+        startCameraBtn.disabled = true;
+      } catch (err) {
+        alert('Ошибка доступа к камере: ' + err.message);
+      }
+    });
+
+    // Сделать фото
+    takePhotoBtn.addEventListener('click', () => {
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png');
+      downloadPhotoLink.href = dataUrl;
+      showDownloads('photo');
+    });
+
+    // Начать запись видео
+    startVideoBtn.addEventListener('click', () => {
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      chunks = [];
+      
+      mediaRecorder.ondataavailable = event => {
+        if (event.datasize > 0) chunks.push(event.data);
+      };
+      
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        downloadVideoLink.href = url;
+        showDownloads('video');
+      };
+      
+      mediaRecorder.start();
+      startVideoBtn.disabled = true;
+      stopVideoBtn.disabled = false;
+    });
+
+    // Остановить запись видео
+    stopVideoBtn.addEventListener('click', () => {
+      mediaRecorder.stop();
+      stopVideoBtn.disabled = true;
+    });
+
+    // Показать блоки загрузки и кнопку «снять снова»
+    function showDownloads(type) {
+      downloadsDiv.style.display = 'block';
+      downloadPhotoLink.style.display = type === 'photo' ? 'inline-block' : 'none';
+      downloadVideoLink.style.display = type === 'video' ? 'inline-block' : 'none';
+    }
+
+    // Снять снова (перезапуск)
+    retakeBtn.addEventListener('click', () => {
+      downloadsDiv.style.display = 'none';
+      canvas.width = canvas.width; // Очищаем холст
+    });
+  </script>
+
+
+

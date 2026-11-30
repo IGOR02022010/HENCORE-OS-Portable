@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>HENCORE Аунтификатор</title>
+  <style>
+  
+    body, html { font-family: arial; padding: 20px; background: #060606; color: #f0f0f0}
+    .warning { color: red; font-weight: bold; }
+    .text000 {border: 2px solid RGBA(255,175,145, 0.8); padding: 5px 16px; border-radius: 10px; background:RGBA(255,175,145, 0.1); color: #d8d8d8 }
+     .text0001 {border: 1px solid RGBA(255,175,145, 0.8); padding: 5px 16px; border-radius: 10px; background:RGBA(0,0,0, 0.3); color: #f0f0f0; width: 83%;  }
+    input, button { padding: 8px; margin: 4px 0; }
+	::-webkit-scrollbar{ width:7px; height:10px; }
+::-webkit-scrollbar-thumb{  background:color-mix(in srgb, RGB(255,102,0) 28%, transparent); border-radius:5px ; backdrop-filter: blur(16px);}
+::-webkit-scrollbar-thumb:hover{ background:color-mix(in srgb, RGB(255,102,0) 49%, transparent); }
+::-webkit-scrollbar-thumb:active{ background:color-mix(in srgb,RGB(255,102,0) 69%, transparent); }
+  </style>
+</head>
+<body>
+ <div style="top: 0;  backdrop-filter: blur(26px) saturate(1.4);  -webkit-backdrop-filter: blur(26px) saturate(1.4); left: 0; width: 100%; height: 70px; position: fixed; background: RGBA(255,175,145, 0.2); border-bottom: 2px solid rgba(255,255,255, 0.1); border-radius: 0 0 10px 10px; "> <h2 style="color: RGB(255,175,145); text-align: center">HENCORE Authenticator</h2></div>
+  <br><br><br><br>
+    <div class="text000">
+  <label>✏ Название: <br><input  class="text0001" type="text" value="HENCORE ( Изменить нельзя )" ></label><br>
+      </div>
+  <br>
+  <div class="text000">
+  <label>🔑 Ключ:<br> <input  class="text0001" type="text" id="secret" ></label><br>
+    </div>
+  <br>
+  <div class="text000">
+  <label>⚙ Тип ключа:<br> <input  class="text0001" type="text" value="По времени ( Изменить нельзя )"></label><br>
+    </div><br>
+  <button class="text000" style="width: 100%; color: #d8d8d8" onclick="generate()">Сгенерировать код</button>
+  <p class="text000" style="color: RGB(255,175,145); padding: 17px">📃 Итоговый код: <span style="color: #d8d8d8; margin-left: 7px;" class="text0001" id="code">--</span></p>
+<p style="color:#393939">Программа ни как не защищает ваши данные, поэтому желательно запускать генерацию кода в режиме инкогнито!!!</p>
+  <script>
+    function base32ToBytes(secret) {
+      const base32chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      secret = secret.toUpperCase().replace(/=/g, "");
+      let bits = "";
+      for (const ch of secret) {
+        const index = base32chars.indexOf(ch);
+        if (index === -1) throw new Error("Invalid base32");
+        bits += index.toString(2).padStart(5, "0");
+      }
+      const bytes = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        const byteStr = bits.substr(i, 8);
+        if (byteStr.length === 8) bytes.push(parseInt(byteStr, 2));
+      }
+      return new Uint8Array(bytes);
+    }
+
+    async function generate() {
+      try {
+        const secret = document.getElementById("secret").value.trim();
+        const keyBytes = base32ToBytes(secret);
+        const time = Math.floor(Date.now() / 1000);
+        const counter = Math.floor(time / 30); 
+
+        
+        const counterBytes = new Uint8Array(8);
+        for (let i = 0; i < 8; i++) {
+          counterBytes[7 - i] = (counter >>> (i * 8)) & 0xFF;
+        }
+
+        
+        const cryptoKey = await crypto.subtle.importKey(
+          "raw",
+          keyBytes,
+          { name: "HMAC", hash: "SHA-1" },
+          false,
+          ["sign"]
+        );
+
+        
+        const hmacResult = await crypto.subtle.sign(
+          { name: "HMAC", hash: "SHA-1" },
+          cryptoKey,
+          counterBytes
+        );
+
+        const hashBytes = new Uint8Array(hmacResult);
+
+        
+        const offset = hashBytes & 0x0F;
+        let code = 0;
+        for (let i = 0; i < 4; i++) {
+          code = (code << 8) | hashBytes[offset + i];
+        }
+        code &= 0x7FFFFFFF;
+        code %= 1000000;
+
+        document.getElementById("code").textContent = code.toString().padStart(6, "0");
+      } catch (e) {
+        document.getElementById("code").textContent = "Ошибка: " + e.message;
+      }
+    }
+  </script>
+</body>
+</html>

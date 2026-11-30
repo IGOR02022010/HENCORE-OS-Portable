@@ -6,7 +6,7 @@
 <title>Заметки</title>
 <style>
   html,body{ height:100%; margin:0; padding: 4px}
-  body{ font-family:"Segoe UI",sans-serif; background:#1e1f24; color:#e8e9ec;}
+  body{ font-family:"Segoe UI",sans-serif; background:#1e1f24; color:RGB(255,102,0);}
 </style>
 </head>
 <body>
@@ -39,8 +39,8 @@
   }
 
   .count-badge {
-    background: #6366f1;
-    color: #fff;
+    background: RGB(255,102,0);
+    color: #212121;
     font-size: 13px;
     font-weight: 600;
     padding: 4px 12px;
@@ -57,19 +57,19 @@
   .composer input {
     flex: 1;
     padding: 14px 18px;
-    border: 2px solid #e2e8f0;
+    border: 2px solid RGB(255,102,0);
     border-radius: 12px;
     font-size: 15px;
     outline: none;
     transition: border-color .2s;
   }
 
-  .composer input:focus { border-color: #6366f1; }
+  .composer input:focus { border-color: RGB(255,102,0); }
 
   .composer button {
     padding: 14px 24px;
-    background: #6366f1;
-    color: #fff;
+    background: RGBA(255,102,0,0.8);
+    color: #212121;
     border: none;
     border-radius: 12px;
     font-size: 15px;
@@ -78,7 +78,7 @@
     transition: background .2s;
   }
 
-  .composer button:hover { background: #5558e9; }
+  .composer button:hover { background: RGB(255,102,0); }
 
   /* ---- Notes list ---- */
   .notes-list { display: flex; flex-direction: column; gap: 12px; }
@@ -125,13 +125,13 @@
     border: none;
     cursor: pointer;
     font-size: 13px;
-    color: #94a3b8;
+    color: black;
     padding: 4px 8px;
     border-radius: 6px;
     transition: background .2s, color .2s;
   }
 
-  .note-actions button:hover { background: #f1f5f9; color: #6366f1; }
+  .note-actions button:hover {  color: RGB(255,102,0); }
   .note-actions .btn-delete:hover { color: #ef4444; }
 
   .note-date {
@@ -145,7 +145,7 @@
     width: 100%;
     min-height: 80px;
     padding: 12px 14px;
-    border: 2px solid #6366f1;
+    border: 2px solid RGB(255,102,0);
     border-radius: 10px;
     font-size: 15px;
     font-family: inherit;
@@ -168,8 +168,8 @@
     cursor: pointer;
   }
 
-  .btn-save   { background: #6366f1; color: #fff; }
-  .btn-cancel { background: #e2e8f0; color: #475569; }
+  .btn-save   { background: RGB(255,102,0); color: #fff; }
+  .btn-cancel { background: #e2e8f0; color: RGB(255,102,0); }
 
   /* ---- Link editor modal ---- */
   .modal-overlay {
@@ -202,7 +202,7 @@
     display: block;
     font-size: 13px;
     font-weight: 600;
-    color: #64748b;
+    color: RGB(255,102,0);
     margin-bottom: 6px;
     margin-top: 14px;
   }
@@ -217,7 +217,7 @@
     transition: border-color .2s;
   }
 
-  .modal input:focus { border-color: #6366f1; }
+  .modal input:focus { border-color: RGB(255,102,0); }
 
   .modal-buttons {
     display: flex;
@@ -235,8 +235,8 @@
     cursor: pointer;
   }
 
-  .btn-modal-save   { background: #6366f1; color: #fff; }
-  .btn-modal-cancel { background: #e2e8f0; color: #475569; }
+  .btn-modal-save   { background: RGB(255,102,0); color: #fff; }
+  .btn-modal-cancel { background: #e2e8f0; color: RGB(255,102,0); }
 
   /* ---- Empty state ---- */
   .empty {
@@ -250,7 +250,7 @@
 <div class="container">
   <div class="header">
 
-    <span class="count-badge" id="count">0</span>
+     <span class="count-badge"><span id="count">0</span> Записей 🍑</span>
   </div>
 
   <div class="composer">

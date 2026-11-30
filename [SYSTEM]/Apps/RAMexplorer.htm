@@ -250,11 +250,11 @@
 <script src="JSmin/jszip.js"></script>
 <!-- Toolbar -->
 <div class="toolbar">
-  <button onclick="upFolder()" id="btn-up"><img src="assets/d_dedent.png" alt="ICON43" style="height: 19px; width: 19px; "> Вверх</button>
-  <button onclick="newFolder()"><img src="assets/d_create.png" alt="ICON43" style="height: 19px; width: 19px; "> Папка</button>
-  <button onclick="newTextFile()"><img src="assets/d_create.png" alt="ICON43" style="height: 19px; width: 19px; "> Файл</button>
-  <label class="btn" for="file-input"><img src="assets/d_open.png" alt="ICON43" style="height: 19px; width: 19px; "> Загрузить файл</label>
-<button onclick="downloadvirtualdisc()"><img src="assets/d_save.png" alt="ICON43" style="height: 19px; width: 19px; "> Сохранить всё</button>
+  <button onclick="upFolder()" id="btn-up"><img src="assets/d_dedent.png" alt="ICON43" style="height: 19px; pointer-events: none; width: 19px; "> Вверх</button>
+  <button onclick="newFolder()"><img src="assets/d_create.png" alt="ICON43" style="height: 19px; pointer-events: none; width: 19px; "> Папка</button>
+  <button onclick="newTextFile()"><img src="assets/d_create.png" alt="ICON43" style="height: 19px; pointer-events: none; width: 19px; "> Файл</button>
+  <label class="btn" for="file-input"><img src="assets/d_open.png" alt="ICON43" style="height: 19px; pointer-events: none; width: 19px; "> Загрузить файл</label>
+<button onclick="downloadvirtualdisc()"><img src="assets/d_save.png" alt="ICON43" style="height: 19px; pointer-events: none; width: 19px; "> Сохранить всё</button>
 
   <input type="file"width id="file-input" multiple style="display:none" onchange="handleUpload(this.files)">
   <div class="spacer"></div>
