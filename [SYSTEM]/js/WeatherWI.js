@@ -8,7 +8,7 @@ var WSTORE      = 'hencore_os_weather_widgets_v1';
 var TASKBAR_H   = 48;
 var REFRESH_MS  = 10 * 60 * 1000;
 var GEO_TIMEOUT = 9000;
-var W = 264, H = 224;   // габариты как у обычных виджетов ядра
+var W = 264, H = 224;   
 
 var WD_SHORT = ['вс','пн','вт','ср','чт','пт','сб'];
 
@@ -30,7 +30,7 @@ function fmtT(v){
   return Math.round(n) + '°';
 }
 
-/* ---------- слой виджетов: используем общий слой ядра ---------- */
+
 
 function getCoreLayer(){
   return document.getElementById('hc-wdg-layer');
@@ -39,7 +39,6 @@ function getCoreLayer(){
 function makeFallbackLayer(){
   var l = document.createElement('div');
   l.id = 'hc-wx-layer';
-  // идентично слою ядра, чтобы виджет был «наравне» даже без него
   l.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:48px;pointer-events:none;z-index:3';
   document.body.appendChild(l);
   return l;
@@ -66,7 +65,6 @@ function raiseWidget(w){
   w.el.style.zIndex = String(max + 1);
 }
 
-/* ---------- сеть ---------- */
 
 function getJSON(url, timeout){
   timeout = timeout || 10000;
@@ -90,7 +88,6 @@ function trySequential(fns){
   return next();
 }
 
-/* ---------- хранилище ---------- */
 
 function loadAll(){
   try{
@@ -108,7 +105,6 @@ function saveAll(){
   }catch(e){}
 }
 
-/* ---------- меню (как у ядра) ---------- */
 
 var MARK = 'Добавить виджет: ';
 
@@ -124,10 +120,10 @@ function hookMenu(){
             return it && typeof it.label === 'string' && it.label.indexOf(MARK) === 0;
           }) &&
           !items.some(function(it){
-            return it && it.label === MARK + 'Погода';
+            return it && it.label === MARK + 'Погода 🍑';
           })){
         items = items.concat([{
-          label: 'Добавить виджет: Погода',
+          label: 'Добавить виджет: Погода 🍑',
           action: function(){ addWeatherWidget(x, y); }
         }]);
       }
@@ -174,7 +170,6 @@ function showMenu(x, y, items){
   }, 0);
 }
 
-/* ---------- геолокация ---------- */
 
 function geoPermission(){
   return new Promise(function(res, rej){
@@ -268,7 +263,6 @@ function ensureGeo(w){
   });
 }
 
-/* ---------- погодные API ---------- */
 
 function wmo(code){
   var m = {
@@ -477,7 +471,6 @@ function fetchWeather(w){
   ]).then(function(norm){ w._wx = norm; });
 }
 
-/* ---------- отрисовка ---------- */
 
 function renderWeather(w){
   var wx = w._wx;
@@ -514,7 +507,7 @@ function renderWeather(w){
     '<div class="hc-wx-main">' +
       '<div class="hc-wx-ico">' + (c.ico || '⛅') + '</div>' +
       '<div><div class="hc-wx-temp">' + fmtT(c.t) + '</div>' +
-      '<div class="hc-wx-desc">' + esc(c.desc || 'Погода') + '</div></div>' +
+      '<div class="hc-wx-desc">' + esc(c.desc || 'Погода ') + '</div></div>' +
     '</div>' +
     '<div class="hc-wx-meta">' + esc(meta.join(' · ')) + '</div>' +
     '<div class="hc-wx-days">' + daysHtml + '</div>';
@@ -544,9 +537,9 @@ function loadWeather(w){
     .then(function(){ renderWeather(w); })
     .catch(function(){
       if (typeof w.data.lat === 'number'){
-        showStatus(w, 'Не удалось получить данные о погоде.\nПроверьте подключение.', true);
+        showStatus(w, 'Не удалось получить данные о погоде.\nПроверьте подключение. 🍑', true);
       } else {
-        showStatus(w, 'Не удалось определить местоположение.\nУкажите город вручную: правый клик по виджету.', true);
+        showStatus(w, 'Не удалось определить местоположение.\nУкажите город вручную: правый клик по виджету. 🍑', true);
       }
     })
     .then(function(){ setBusy(w, false); });
@@ -581,14 +574,13 @@ function askCity(w){
     })
     .catch(function(){
       if (window.HENCORE && HENCORE.notify){
-        HENCORE.notify('Погода', 'Город «' + name + '» не найден.');
+        HENCORE.notify('🍑 Погода', 'Город «' + name + '» не найден.');
       }
       if (typeof w.data.lat === 'number') renderWeather(w);
       else showStatus(w, 'Город не найден. Попробуйте другое название.', true);
     });
 }
 
-/* ---------- создание и жизненный цикл (как в ядре) ---------- */
 
 function addWeatherWidget(px, py){
   var w = {
@@ -614,7 +606,7 @@ function renderWidget(w){
   el.style.top = w.y + 'px';
   el.innerHTML =
     '<div class="hc-wdg-head">' +
-      '<span class="hc-wdg-title">Погода</span>' +
+      '<span class="hc-wdg-title">Погода 🍑</span>' +
       '<span class="hc-wx-hbtns">' +
         '<button class="hc-wx-btn hc-wdg-close" title="Обновить">⟳</button>' +
         '<button class="hc-wdg-close" title="Убрать виджет">&#10005;</button>' +
@@ -694,15 +686,14 @@ function bindDrag(w){
   head.addEventListener('pointercancel', function(){ drag = false; });
 }
 
-/* ---------- стили: выровнены под карточки ядра ---------- */
 
 function injectStyles(){
   var st = document.createElement('style');
   st.id = 'hc-wx-styles';
   st.textContent = [
-    // запасной слой — точно такой же, как слой виджетов ядра
+    
     '#hc-wx-layer{position:fixed;left:0;top:0;right:0;bottom:48px;pointer-events:none;z-index:3}',
-    // базовая карточка — те же значения, что у .hc-wdg ядра
+    
     '.hc-wdg.hc-wx{position:absolute;pointer-events:auto;display:flex;flex-direction:column;overflow:hidden;',
       'background:rgba(18,21,26,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);',
       'border:1px solid var(--hc-border,rgba(255,255,255,.14));border-radius:14px;',
@@ -710,7 +701,7 @@ function injectStyles(){
       'font-family:inherit;user-select:none;-webkit-user-select:none}',
     'html[data-theme="light"] .hc-wdg.hc-wx{background:rgba(250,250,252,.9);color:#202124;',
       'border-color:#d3d7de;box-shadow:0 10px 26px rgba(0,0,0,.18)}',
-    // шапка — как в ядре
+    
     '.hc-wx .hc-wdg-head{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:move;',
       'flex:0 0 auto;touch-action:none;border-bottom:1px solid var(--hc-border,rgba(255,255,255,.09))}',
     'html[data-theme="light"] .hc-wx .hc-wdg-head{border-bottom-color:#e3e6ec}',
@@ -748,7 +739,6 @@ function injectStyles(){
   (document.head || document.body).appendChild(st);
 }
 
-/* ---------- инициализация ---------- */
 
 function init(){
   injectStyles();
@@ -776,3 +766,4 @@ if (document.readyState === 'loading'){
 }
 
 })();
+console.log('🍑 Виджет погоды загружен правельно')

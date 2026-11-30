@@ -3,7 +3,7 @@
 
   if (typeof showCtxMenu !== 'function' || typeof findFreeCell !== 'function' ||
       typeof HENCORE === 'undefined'){
-    console.warn('[DesktopFolders] Ядро HENCORE OS не найдено — аддон отключён');
+    console.warn('🍑 Возникла ошибка при подключении папок рабочего стола');
     return;
   }
 
@@ -189,7 +189,7 @@
 
     buildDesktop();
     refreshFolderWindows();
-    HENCORE.notify('Папка', '«' + appName + '» перемещена в папку «' + folder.name + '»');
+    HENCORE.notify('🍑 Папка', '«' + appName + '» перемещена в папку «' + folder.name + '»');
   }
 
   function takeOutOfFolder(folderId, name, cell){
@@ -213,7 +213,7 @@
 
     buildDesktop();
     refreshFolderWindows();
-    HENCORE.notify('Папка', '«' + name + '» вернулась на рабочий стол');
+    HENCORE.notify('🍑 Папка', '«' + name + '» вернулась на рабочий стол');
   }
 
   function createFolder(){
@@ -228,13 +228,13 @@
     saveIconPos(map);
 
     buildDesktop();
-    HENCORE.notify('Рабочий стол', 'Создана папка «' + folders[id].name + '» — перетаскивайте иконки прямо на неё.');
+    HENCORE.notify('🍑 Рабочий стол', 'Создана папка «' + folders[id].name + '» — перетаскивайте иконки прямо на неё.');
   }
 
   function deleteFolder(folderId){
     const f = folders[folderId];
     if (!f) return;
-    if (!window.confirm('Удалить папку «' + f.name + '»?\nПриложения из неё вернутся на рабочий стол.')) return;
+    
 
     if (!desktopApps) desktopApps = loadDesktopApps();
     f.apps.forEach(function(name){
@@ -252,7 +252,7 @@
 
     buildDesktop();
     refreshFolderWindows();
-    HENCORE.notify('Папка', 'Папка «' + f.name + '» удалена');
+    HENCORE.notify('🍑 Папка', 'Папка «' + f.name + '» удалена');
   }
 
   function mergeFolders(aId, bId){
@@ -272,7 +272,7 @@
 
     buildDesktop();
     refreshFolderWindows();
-    HENCORE.notify('Папки', 'Содержимое «' + A.name + '» перемещено в «' + B.name + '»');
+    HENCORE.notify('🍑 Папки', 'Содержимое «' + A.name + '» перемещено в «' + B.name + '»');
   }
 
   function renameFolder(folderId, span){
@@ -340,10 +340,10 @@
     d.addEventListener('contextmenu', function(e){
       e.preventDefault();
       showCtxMenu(e.clientX, e.clientY, [
-        { label: 'Открыть', action: function(){ openFolderWindow(folder.id); } },
-        { label: 'Переименовать', action: function(){ renameFolder(folder.id, lbl); } },
-        { label: 'Свойства', action: function(){ showFolderProperties(folder.id); } },
-        { label: 'Удалить папку', action: function(){ deleteFolder(folder.id); } }
+        { label: 'Открыть 📁', action: function(){ openFolderWindow(folder.id); } },
+        { label: 'Переименовать 🖊', action: function(){ renameFolder(folder.id, lbl); } },
+        { label: 'Свойства 📃', action: function(){ showFolderProperties(folder.id); } },
+        { label: 'Удалить папку 🗑', action: function(){ deleteFolder(folder.id); } }
       ]);
     });
     return d;
@@ -429,13 +429,13 @@
     w.title.textContent = folder.name;
     w.foot.textContent = folder.apps.length
       ? 'Приложений: ' + folder.apps.length
-      : 'Папка пуста — перетащите иконку сюда или ПКМ по иконке → «Переместить в папку»';
+      : 'Пустая папка';
     w.body.innerHTML = '';
 
     if (!folder.apps.length){
       const empty = document.createElement('div');
       empty.className = 'hc-fw-empty';
-      empty.textContent = 'Перетащите иконку приложения сюда';
+      empty.textContent = 'Пока пусто 🍑';
       w.body.appendChild(empty);
       return;
     }
@@ -474,8 +474,8 @@
         e.preventDefault();
         e.stopPropagation();
         showCtxMenu(e.clientX, e.clientY, [
-          { label: 'Открыть', action: function(){ openApp(app); } },
-          { label: 'Убрать из папки', action: function(){ takeOutOfFolder(w.folderId, name); } }
+          { label: 'Открыть 📂', action: function(){ openApp(app); } },
+          { label: 'Убрать из папки 📌', action: function(){ takeOutOfFolder(w.folderId, name); } }
         ]);
       });
       item.addEventListener('dragstart', function(e){
@@ -578,8 +578,8 @@
     if (e.target.closest('.app-icon')) return;
     e.preventDefault();
     showCtxMenu(e.clientX, e.clientY, [
-      { label: 'Создать папку', action: createFolder },
-      { label: 'Упорядочить иконки', action: reorderIcons }
+      { label: 'Создать папку 📂', action: createFolder },
+      { label: 'Упорядочить иконки 📚', action: reorderIcons }
     ]);
   });
 
@@ -642,8 +642,8 @@
       el.addEventListener('contextmenu', function(e){
         e.preventDefault();
         showCtxMenu(e.clientX, e.clientY, [
-          { label: 'Открыть', action: function(){ openApp(app); } },
-          { label: 'Переместить в папку…', action: function(){
+          { label: 'Открыть 📁', action: function(){ openApp(app); } },
+          { label: 'Переместить в папку 📤', action: function(){
               const list = folderIds().map(function(id){
                 return { label: '  ' + folders[id].name, action: function(){
                   moveToFolder(app.name, FOLDER_KEY_PREFIX + id);
@@ -652,7 +652,7 @@
               if (!list.length) list.push({ label: 'Сначала создайте папку', action: function(){} });
               showCtxMenu(e.clientX, e.clientY, list);
           } },
-          { label: 'Убрать с рабочего стола', action: function(){ removeAppFromDesktop(app); } }
+          { label: 'Убрать с рабочего стола 📌', action: function(){ removeAppFromDesktop(app); } }
         ]);
       });
     });
@@ -676,5 +676,5 @@
     buildDesktopFolders();
   }
 
-  console.log('[DesktopFolders] Папки на рабочем столе включены');
+  console.log('🍑 Папки на рабочем столе включены');
 })();

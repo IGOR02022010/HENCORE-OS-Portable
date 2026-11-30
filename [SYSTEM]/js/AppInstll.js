@@ -1,18 +1,16 @@
 (function () {
-
   var DB_NAME = 'hencore_installed_apps';
   var STORE   = 'apps';
   var FLAG    = '__hcInstalled';   
-
   var installerUrl  = null;   
   var urlCache      = {};     
   var recordsCache  = {};     
 
   var INSTALLER_ICON = 'data:image/svg+xml,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-    '<rect x="6" y="16" width="52" height="40" rx="7" fill="#4cc2ff"/>' +
-    '<rect x="6" y="16" width="52" height="13" rx="7" fill="#2f9ed6"/>' +
-    '<path d="M32 32v15m0 0l-8-8m8 8l8-8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<rect x="6" y="16" width="52" height="40" rx="7" fill="RGB(255,102,0)"/>' +
+    '<rect x="6" y="16" width="52" height="13" rx="7" fill="RGB(195,42,0)"/>' +
+    '<path d="M32 32v15m0 0l-8-8m8 8l8-8" stroke="#f0f0f0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</svg>'
   );
 
@@ -162,7 +160,7 @@
       });
       if (sysDup) return fail(src, 'Приложение с таким названием уже существует. Выберите другое.');
 
-      /* ---------- РЕДАКТИРОВАНИЕ существующего приложения ---------- */
+      
       if (editId && recordsCache[editId]){
         var sameName = APPS.some(function (a){
           return a && a[FLAG] && a[FLAG] !== 'installer' && a.name === name && a[FLAG] !== editId;
@@ -198,7 +196,7 @@
         var db = await openDb();
         await dbReq(db.transaction(STORE, 'readwrite').objectStore(STORE), 'put', rec);
 
-        /* обновляем запись в APPS на месте */
+        
         for (var i = 0; i < APPS.length; i++){
           if (APPS[i] && APPS[i][FLAG] === editId){
             if (rec.mode === 'idb' && urlCache[editId]){
@@ -221,12 +219,12 @@
         }
 
         refreshMenus();
-        HENCORE.notify('Установщик', 'Приложение "' + name + '" обновлено.');
+        HENCORE.notify('🍑 Установщик', 'Приложение "' + name + '" обновлено.');
         reply(src, 'installResult', { ok: true, apps: listPayload() });
         return;
       }
 
-      /* ---------- Обычная установка нового приложения ---------- */
+      
       if (mode === 'idb'){
         var f = d.file;
         if (!f || typeof f.name !== 'string'){
@@ -271,7 +269,7 @@
 
       addAppFromRecord(rec2);
       refreshMenus();
-      HENCORE.notify('Установщик', 'Приложение "' + name + '" установлено.');
+      HENCORE.notify('🍑 Установщик', 'Приложение "' + name + '" установлено.');
       reply(src, 'installResult', { ok: true, apps: listPayload() });
     } catch (err){
       fail(src, 'Ошибка установки: ' + ((err && err.message) || err));
@@ -322,12 +320,12 @@
     if (recordsCache[id]){
       var name = recordsCache[id].name;
       uninstallInternal(id);
-      HENCORE.notify('Установщик', 'Приложение "' + name + '" удалено.');
+      HENCORE.notify('🍑 Установщик', 'Приложение "' + name + '" удалено.');
     }
     reply(src, 'removeResult', { ok: true, apps: listPayload() });
   }
 
-  /* ---------- ЭКСПОРТ приложения в JSON ---------- */
+  
   async function handleExport(src, id){
     try {
       var rec = recordsCache[id];
@@ -360,14 +358,14 @@
     }
   }
 
-  /* ---------- ИМПОРТ приложения из JSON ---------- */
+  
   async function handleImport(src, raw){
     try {
       var data;
       try { data = JSON.parse(raw); }
       catch (e){ throw new Error('Некорректный JSON.'); }
 
-      if (!data || data.hencoreApp !== 1) throw new Error('Это не файл приложения HENCORE OS.');
+      if (!data || data.hencoreApp !== 1) throw new Error('Это не файл приложения HENCORE OS Portable.');
 
       var name = String(data.name || '').trim();
       if (!name) throw new Error('В файле не указано название приложения.');
@@ -408,7 +406,7 @@
 
       addAppFromRecord(rec);
       refreshMenus();
-      HENCORE.notify('Установщик', 'Приложение "' + name + '" импортировано.');
+      HENCORE.notify('🍑 Установщик', 'Приложение "' + name + '" импортировано.');
       reply(src, 'importResult', { ok: true, apps: listPayload() });
     } catch (err){
       reply(src, 'importResult', { ok: false, error: 'Ошибка импорта: ' + ((err && err.message) || err) });
@@ -465,7 +463,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Установщик</title>
+<title>Установщик и редактор приложений</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -483,11 +481,11 @@
     background:#1b1e24;color:#e8eaed;font-size:13px;outline:none;
     font-family:inherit;resize:vertical;
   }
-  input[type=text]:focus, textarea:focus{border-color:#4cc2ff}
+  input[type=text]:focus, textarea:focus{border-color:RGB(255,102,0)}
   .radios{display:flex;gap:18px;background:#1b1e24;border:1px solid #2e3440;
     border-radius:9px;padding:10px 14px}
   .radios label{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px}
-  .radios input{accent-color:#4cc2ff;cursor:pointer}
+  .radios input{accent-color:RGB(255,102,0);cursor:pointer}
   .hint{font-size:11px;color:#6b7482;margin-top:5px}
   input[type=file]{font-size:12px;color:#9aa3b0}
   input[type=file]::file-selector-button{
@@ -500,7 +498,7 @@
   .icon-row{display:flex;align-items:center;gap:14px}
   button.main{
     width:100%;padding:11px;border:none;border-radius:10px;cursor:pointer;
-    background:#4cc2ff;color:#0c1116;font-size:14px;font-weight:600;margin-top:6px;
+    background:RGB(255,102,0);color:#0c1116;font-size:14px;font-weight:600;margin-top:6px;
   }
   button.main:hover{filter:brightness(1.1)}
   #edit-bar{
@@ -508,7 +506,7 @@
     border:1px solid #2a4a63;border-radius:10px;padding:8px 12px;
     font-size:13px;margin-bottom:12px;
   }
-  #edit-bar b{color:#4cc2ff}
+  #edit-bar b{color:RGB(255,102,0)}
   #btn-cancel-edit{
     margin-left:auto;background:none;border:1px solid #2e3440;color:#9aa3b0;
     border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;
@@ -524,7 +522,7 @@
   .app-row img{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#242933;flex:0 0 34px}
   .app-row .letter{
     width:34px;height:34px;border-radius:8px;background:#242933;flex:0 0 34px;
-    display:flex;align-items:center;justify-content:center;font-weight:700;color:#4cc2ff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:RGB(255,102,0);
   }
   .app-info{flex:1;min-width:0}
   .app-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -542,11 +540,16 @@
   }
   .del:hover{background:#2a1b21}
   .empty{color:#6b7482;font-size:12px;padding:6px 2px}
+  ::-webkit-scrollbar{ width:6px; height:6px; }
+::-webkit-scrollbar-track{background:color-mix(in srgb, var(--panel) 38%, transparent);  border-radius:5px ;}
+::-webkit-scrollbar-thumb{  background:color-mix(in srgb, RGB(255,102,0) 28%, transparent); border-radius:5px ; backdrop-filter: blur(16px); }
+::-webkit-scrollbar-thumb:hover{  background:color-mix(in srgb, RGB(255,102,0) 49%, transparent); }
+::-webkit-scrollbar-thumb:active{ background:color-mix(in srgb, RGB(255,102,0) 69%, transparent); }
 </style>
 </head>
 <body>
-  <h1>Установщик приложений</h1>
-  <div class="sub">Установите HTML-файл как приложение HENCORE OS</div>
+  <h1>Установщик</h1>
+  <div class="sub">Создавайте, устанавливайте, редактируйте, удаляйте приложения в этом приложении веб-топа</div>
 
   <div id="edit-bar">
     <span>Редактирование: <b id="edit-name"></b></span>
@@ -555,31 +558,31 @@
 
   <div class="sec">
     <label class="fl">Название приложения</label>
-    <input type="text" id="i-name" placeholder="Например: Моё приложение" maxlength="40">
+    <input type="text" id="i-name" placeholder="Например: Блокнот " maxlength="40">
   </div>
 
   <div class="sec">
     <label class="fl">Источник файла</label>
     <div class="radios">
-      <label><input type="radio" name="mode" value="path" checked> Путь к файлу</label>
-      <label><input type="radio" name="mode" value="idb"> Сохранить в IndexedDB</label>
+      <label><input type="radio" name="mode" value="path" checked> Путь к файлу, или адрес сайта</label>
+      <label><input type="radio" name="mode" value="idb"> HTML файл с устройства</label>
     </div>
-    <div class="hint" id="mode-hint">Файл остаётся на диске — сохраняется только путь к нему.</div>
+    <div class="hint" id="mode-hint">Сохраняет только путь к файлу или сайту, но не сам HTML файл</div>
   </div>
 
   <div class="sec" id="sec-path">
-    <label class="fl">Путь к HTML-файлу</label>
-    <input type="text" id="i-path" placeholder="[SYSTEM]/Apps/myapp.htm или https://...">
+    <label class="fl">Путь к HTML-файлу или адрес сайта</label>
+    <input type="text" id="i-path" placeholder="[SYSTEM]/Apps/myapp.htm или https://www.google.com...">
   </div>
 
   <div class="sec" id="sec-idb" style="display:none">
     <label class="fl">HTML-файл</label>
     <input type="file" id="i-file" accept=".htm,.html,text/html">
-    <div class="hint" id="file-hint">Копия файла будет сохранена в базу данных браузера — приложение заработает, даже если удалить оригинал с диска.</div>
+
   </div>
 
   <div class="sec">
-    <label class="fl">Иконка (необязательно)</label>
+    <label class="fl">Иконка приложения (необязательно)</label>
     <div class="icon-row" id="iconpath-row" style="display:block">
       <input type="text" id="i-iconpath" placeholder="[SYSTEM]/Icons/my.png" style="margin-bottom:7px">
     </div>
@@ -587,36 +590,36 @@
       <input type="file" id="i-icon" accept="image/*">
       <img id="icon-prev" alt="">
     </div>
-    <div class="hint">В режиме IndexedDB иконку лучше загрузить файлом. Без иконки будет первая буква названия.</div>
+    <div class="hint">Лучше всего поставить иконку, ведь если её не поставить то автоматически будет созданна простая иконка.</div>
   </div>
 
   <div class="sec">
-    <label class="fl">Описание (необязательно)</label>
+    <label class="fl">Описание приложения (необязательно)</label>
     <textarea id="i-desc" rows="3" maxlength="500" placeholder="Что делает это приложение"></textarea>
   </div>
 
   <div class="sec">
-    <label class="fl">Автор (необязательно)</label>
+    <label class="fl">Автор приложения (необязательно)</label>
     <input type="text" id="i-author" placeholder="Например: Ivan" maxlength="60">
   </div>
 
   <div class="sec">
-    <label class="fl">Лицензия (необязательно)</label>
+    <label class="fl">Лицензия приложения (необязательно)</label>
     <input type="text" id="i-license" placeholder="Например: MIT, freeware, проприетарная" maxlength="60">
   </div>
 
-  <button class="main" id="btn-install">Установить</button>
+  <button class="main" id="btn-install">Собрать и установить как приложение веб-топа</button>
   <div id="status"></div>
 
-  <h2>Импорт приложения (.json)</h2>
+  <h2>Установить приложение из файла</h2>
   <div class="sec">
     <input type="file" id="i-import" accept=".json,application/json">
     <div class="hint">Файл, полученный через кнопку «Экспорт». Для приложений в IndexedDB вместе с настройками переносится и сам HTML-файл.</div>
   </div>
 
-  <h2>Установленные приложения</h2>
+  <h2>Установленные приложения на виртуальном диске</h2>
   <div id="list"><div class="empty">Загрузка…</div></div>
-
+<br><br>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -636,8 +639,8 @@
     $('sec-idb').style.display  = idb ? 'block' : 'none';
     $('iconpath-row').style.display = idb ? 'none' : 'block';
     $('mode-hint').textContent = idb
-      ? 'Копия файла будет сохранена в базу данных браузера — приложение заработает, даже если удалить оригинал с диска.'
-      : 'Файл остаётся на диске — сохраняется только путь к нему.';
+      ? 'Сохраняет сам HTML файл на виртуальный диск, а не путь к файлу'
+      : 'Сохраняет только путь к файлу или сайту, но не сам HTML файл';
   }
 
   function setModeChecked(idb){
@@ -783,14 +786,14 @@
     window.parent.postMessage({ __hcInstall: true, action: 'list' }, '*');
   }
 
-  /* --- переключение режима --- */
+  
   radios.forEach(function (r){
     r.addEventListener('change', function(){
       applyModeUi(r.value === 'idb' && r.checked);
     });
   });
 
-  /* --- выбор html-файла --- */
+  
   $('i-file').addEventListener('change', function(){
     pickedFile = this.files && this.files[0] ? this.files[0] : null;
     $('file-hint').textContent = pickedFile
@@ -800,7 +803,7 @@
         : 'Копия файла будет сохранена в базу данных браузера — приложение заработает, даже если удалить оригинал с диска.');
   });
 
-  /* --- выбор иконки --- */
+  
   $('i-icon').addEventListener('change', function(){
     var f = this.files && this.files[0];
     if (!f){
@@ -817,7 +820,7 @@
     r.readAsDataURL(f);
   });
 
-  /* --- импорт из JSON --- */
+  
   $('i-import').addEventListener('change', function(){
     var f = this.files && this.files[0];
     if (!f) return;
@@ -830,7 +833,7 @@
     r.readAsText(f, 'utf-8');
   });
 
-  /* --- установка / сохранение изменений --- */
+  
   $('btn-install').addEventListener('click', function(){
     var name = $('i-name').value.trim();
     var mode = 'path';
@@ -869,13 +872,13 @@
     window.parent.postMessage(msg, '*');
   });
 
-  /* --- отмена редактирования --- */
+  
   $('btn-cancel-edit').addEventListener('click', function(){
     resetForm();
     status('Редактирование отменено.');
   });
 
-  /* --- ответы от ядра --- */
+  
   window.addEventListener('message', function (e){
     var d = e.data;
     if (!d || d.__hcInstall !== true) return;
@@ -928,3 +931,4 @@
   }
 
 })();
+console.log('🍑 Утилита для установки ПО загруженна в систему')

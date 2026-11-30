@@ -1,5 +1,12 @@
-'use strict';
+// -._________________________________.-
+// Ядро веб-топа HENCORE OS Portable, 
+// начало разработки веб-топа начато в 2026 году
+// Репозиторий: https://github.com/IGOR02022010/HENCORE-OS-Portable
+// Автор: https://github.com/IGOR02022010?tab=repositories
+// -._________________________________.-
 
+
+'use strict';
 let settings = loadSettings();
 
 function loadSettings(){
@@ -72,11 +79,11 @@ async function loadCustomWallpapers(){
 
 async function addCustomWallpaper(file){
   if (!file || !/^image\//.test(file.type)){
-    HENCORE.notify('Обои', 'Это не изображение — выберите файл PNG или JPG.');
+    HENCORE.notify('🍑 Обои', 'Это не изображение — выберите файл PNG или JPG.');
     return null;
   }
   if (customWallpapers.length >= CUSTOM_WP_MAX){
-    HENCORE.notify('Обои', 'Максимум ' + CUSTOM_WP_MAX + ' пользовательских обоев — сначала удалите лишние.');
+    HENCORE.notify('🍑 Обои', 'Максимум ' + CUSTOM_WP_MAX + ' пользовательских обоев — сначала удалите лишние.');
     return null;
   }
   const id = 'wp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -93,7 +100,7 @@ async function addCustomWallpaper(file){
     customWallpapers.push(item);
     return item;
   }catch(e){
-    HENCORE.notify('Обои', 'Не удалось сохранить изображение.');
+    HENCORE.notify('🍑 Обои', 'Не удалось сохранить изображение.');
     return null;
   }
 }
@@ -475,7 +482,7 @@ function createTaskBtn(app, win){
   btn.className = 'task-item' + (win ? ' running' : '');
   btn.title = app.name;
   btn.innerHTML =
-    (isBuiltin(app) ? '<span class="fb">⚙</span>' : '<img src="' + (app.icon || '') + '" alt="">');
+    (isBuiltin(app) ? '<span class="fb">⚙</span>' : '<img src="' + (app.icon || '') + '" alt="">' );
   const img = btn.querySelector('img');
   if (img) img.onerror = function(){
     const fb = document.createElement('span');
@@ -560,7 +567,7 @@ document.addEventListener('keydown', function(e){
   const st = document.createElement('style');
   st.textContent = [
     '.task-item{position:relative}',
-    '.task-item.running{background:var(--hc-hover,rgba(255,255,255,.09))}',
+    
     '.task-item.active{background:var(--hc-hover,rgba(255,255,255,.16))}',
     '.task-item.active::after{content:"";position:absolute;left:50%;bottom:2px;width:16px;height:3px;',
       'border-radius:3px;background:var(--accent,#4cc2ff);transform:translateX(-50%)}',
@@ -572,7 +579,7 @@ document.addEventListener('keydown', function(e){
       'font-size:13px;padding:7px 12px;border-radius:7px;white-space:nowrap}',
     '.hc-ctx-menu button:hover{background:var(--hc-hover,rgba(255,255,255,.1))}',
     '.sm-app.hc-dragging{opacity:.5;outline:1px dashed var(--accent,#4cc2ff)}',
-    '#desktop.hc-drop{outline:2px dashed var(--accent,#4cc2ff);outline-offset:-6px}'
+    '#desktop.hc-drop{outline:0px dashed var(--accent,#4cc2ff);outline-offset:-6px}'
   ].join('\n');
   (document.head || document.body).appendChild(st);
 })();
@@ -703,7 +710,7 @@ function initTray(){
   const briWrap = document.createElement('div');
   briWrap.className = 'hc-tray-item';
   const briBtn = iconBtn(TRAY_SVG.sun, 'Яркость');
-  const briPop = makePopover('Яркость экрана');
+  const briPop = makePopover('Яркость экрана 🔆');
   briPop.innerHTML +=
     '<div class="hc-pop-row"><input type="range" class="hc-slider hc-bri-slider" min="30" max="100" value="' + settings.brightness + '">' +
     '<span class="hc-pop-val">100%</span></div>';
@@ -717,7 +724,7 @@ function initTray(){
   const volWrap = document.createElement('div');
   volWrap.className = 'hc-tray-item';
   const volBtn = iconBtn(TRAY_SVG.vol, 'Громкость');
-  const volPop = makePopover('Громкость');
+  const volPop = makePopover('Громкость 🔊');
   volPop.innerHTML +=
     '<div class="hc-pop-row"><input type="range" class="hc-slider hc-vol-slider" min="0" max="100" value="' + Math.round(settings.volume * 100) + '">' +
     '<span class="hc-pop-val">100%</span></div>';
@@ -731,9 +738,9 @@ function initTray(){
   updateVolumeUI();
 
   const batWrap = document.createElement('div');
-  batWrap.className = 'hc-tray-item';
-  const batBtn = iconBtn(TRAY_SVG.bat, 'Батарея');
-  const batPop = makePopover('Батарея');
+  batWrap.className ='hc-tray-item';
+  const batBtn =  iconBtn(TRAY_SVG.bat, 'Батарея');
+  const batPop = makePopover('Батарея 🔋');
   batPop.innerHTML += '<div class="hc-pop-text">Данные недоступны</div>';
   batWrap.appendChild(batBtn); batWrap.appendChild(batPop);
   trayBatBtn = batBtn;
@@ -754,9 +761,9 @@ function initTray(){
   const bellPop = document.createElement('div');
   bellPop.className = 'hc-pop hc-notif-pop';
   bellPop.innerHTML =
-    '<div class="hc-pop-title hc-notif-head"><span>Уведомления <span class="hc-notif-count"></span></span>' +
+    '<div class="hc-pop-title hc-notif-head"><span>Уведомления 💬 <span class="hc-notif-count"></span></span>' +
     '<button class="hc-clear">Очистить</button></div>' +
-    '<div class="hc-notif-list"><div class="hc-notif-empty">Пока пусто</div></div>';
+    '<div class="hc-notif-list"><div class="hc-notif-empty">Пока пусто 🍑</div></div>';
   bellWrap.appendChild(bellBtn); bellWrap.appendChild(bellPop);
   trayBellBtn = bellBtn;
   trayBellBadge = badge;
@@ -827,7 +834,7 @@ function updateVolumeUI(){
 
 function initBattery(){
   if (!navigator.getBattery){
-    if (trayBatInfo) trayBatInfo.textContent = 'Браузер не сообщает уровень батареи.';
+    if (trayBatInfo) trayBatInfo.textContent = '🍑 о_- .[Опаньки, браузер мне не дал заряд акума] 🍑';
     if (trayBatBtn) trayBatBtn.style.opacity = '0.35';
     return;
   }
@@ -837,14 +844,14 @@ function initBattery(){
       if (trayBatFill) trayBatFill.setAttribute('width', String(13 * b.level));
       if (trayBatBolt) trayBatBolt.style.display = b.charging ? '' : 'none';
       if (trayBatBtn){
-        trayBatBtn.style.color = (!b.charging && lvl <= 20) ? '#ef4444' : '';
+        trayBatBtn.style.color = (!b.charging && lvl <= 19) ? '#ef4444' : '';
       }
       if (trayBatInfo){
-        trayBatInfo.innerHTML = '<b>' + lvl + '%</b> — ' + (b.charging ? 'заряжается' : 'от батареи');
+        trayBatInfo.innerHTML = '<b>' + lvl + '%</b>  <br> ' + (b.charging ? 'Питание от сети ' : 'Питание от батареи ');
       }
-      if (!b.charging && lvl <= 20 && !b._warned){
+      if (!b.charging && lvl <= 19 && !b._warned){
         b._warned = true;
-        HENCORE.notify('Батарея', 'Заряд ниже 20% — подключите питание.');
+        HENCORE.notify('🍑 Батарея', '⚠ Заряд ниже 20%, подключите зарядку.');
       }
       if (b.charging) b._warned = false;
     }
@@ -878,9 +885,9 @@ function updateBellBadge(){
 
 function renderNotifications(){
   if (!notifList) return;
-  notifCount.textContent = notifications.length ? '(' + notifications.length + ')' : '';
+  notifCount.textContent = notifications.length ? ' ( ' + notifications.length + ' шт. )' : '';
   if (!notifications.length){
-    notifList.innerHTML = '<div class="hc-notif-empty">Пока пусто</div>';
+    notifList.innerHTML = '<div class="hc-notif-empty">Пока пусто 🍑</div>';
     return;
   }
   
@@ -1016,54 +1023,79 @@ let openSettingsRoot = null;
 function buildSettingsUI(root){
   openSettingsRoot = root;
   root.innerHTML =
-    '<div class="st-title">Настройки</div>' +
-    '<div class="st-sub">Персонализация HENCORE OS Portable</div>' +
 
-    '<div class="st-section"><h3>Тема оформления</h3>' +
+
+
+
+
+
+
+
+    '<div class="windowPANEL">' +
+    '<div id="4YFFH4UF85G4HGVV88"  class="st-section"><h3><span style="color: var(--accent); padding-right: 3px">•</span> Тема системы 📦</h3>' +
+    '<div class="windowPANELin">' +
       '<div class="seg" id="st-theme">' +
         '<button data-v="dark">Тёмная</button>' +
-        '<button data-v="light">Светлая</button>' +
+        '<button data-v="light">Светлая <span style="border: 1px solid var(--accent); padding: 3px 5px; background: rgba(0,0,0,0.2); border-radius:8px; color: color-mix(in srgb, var(--accent) 57%, var(--text)); font-size: 11px; margin-left: 4px">ßeta</span></button>' +
       '</div>' +
     '</div>' +
-
-    '<div class="st-section"><h3>Цвет системы</h3>' +
+    '</div>' +
+    '</div>' +
+    
+    '<div class="windowPANEL">' +
+    '<div id="45IT7UH47GVH875H" class="st-section"><h3><span style="color: var(--accent); padding-right: 3px">•</span> Цвет системы 🔴</h3>' +
+    '<div class="windowPANELin">' +
       '<div class="st-row" id="st-swatches"></div>' +
       '<div class="st-row"><label style="font-size:12.5px">Свой цвет:</label>' +
-        '<input type="color" id="st-color" value="' + settings.accent + '">' +
+        '<input type="color" id="st-color"  value="' + settings.accent + '">' +
         '<button class="st-btn" id="st-reset-accent">Сбросить</button>' +
       '</div>' +
     '</div>' +
-
-    '<div class="st-section"><h3>Обои рабочего стола</h3>' +
+    '</div>' +
+    '</div>' +
+        '<div class="windowPANEL">' +
+    '<div id="457NHG8VG6HR8B68" class="st-section"><h3><span style="color: var(--accent); padding-right: 3px">•</span> Обои рабочего стола 🎴</h3>' +
+    '<div class="windowPANELin">' +
       '<div class="st-row" id="st-wps"></div>' +
       '<div class="st-row">' +
         '<label class="st-btn st-file"><input type="file" id="st-wp-file" accept="image/*" multiple>Загрузить обои</label>' +
       '</div>' +
       '<div class="st-hint">Всего можно добавить до ' + CUSTOM_WP_MAX + ' своих обоев.</div>' +
     '</div>' +
-
-    '<div class="st-section"><h3>Экран</h3>' +
+    '</div>' +
+    '</div>' +
+        '<div class="windowPANEL">' +
+    '<div id="34RC834596TCG86"  class="st-section"><h3><span style="color: var(--accent); padding-right: 3px">•</span> Экран 🔆</h3>' +
+    '<div class="windowPANELin">' +
       '<div class="st-row"><label style="font-size:12.5px">Яркость:</label>' +
         '<input type="range" class="hc-bri-slider" min="30" max="100" value="' + settings.brightness + '">' +
         '<span class="st-val" style="font-size:12px; width:36px">' + settings.brightness + '%</span>' +
       '</div>' +
       '<div class="st-hint"> </div>' +
     '</div>' +
-
-    '<div class="st-section"><h3>Громкость</h3>' +
-      '<div class="st-row"><label style="font-size:12.5px">Громкость страницы:</label>' +
+    '</div>' +
+    '</div>' +
+        '<div class="windowPANEL">' +
+    '<div id="47IWGGXF7EW6GCV7F"  class="st-section"><h3><span style="color: var(--accent); padding-right: 3px">•</span> Громкость 🔊</h3>' +
+    '<div class="windowPANELin">' +
+      '<div class="st-row"><label style="font-size:12.5px">Громкость внутри веб-топа:</label>' +
         '<input type="range" class="hc-vol-slider" min="0" max="100" value="' + Math.round(settings.volume * 100) + '">' +
         '<span class="st-val" style="font-size:12px; width:36px">' + Math.round(settings.volume * 100) + '%</span>' +
       '</div>' +
-      '<div class="st-hint">Регулятор управляет громкостью всех звуков страницы.</div>' +
     '</div>' +
-
-    '<div class="st-section"><h3>Система</h3>' +
+    '</div>' +
+    '</div>' +
+        '<div class="windowPANEL">' +
+    '<div id="7IC4TGF784E6GTFB8C7G"  class="st-section"><h3><span style="color: var(--accent); padding-right: 3px" >•</span> Система 💻</h3>' +
+    '<div class="windowPANELin">' +
       '<div class="st-row">' +
         '<button class="st-btn accent" id="st-resetall">Сбросить устройство</button>' +
       '</div>' +
       '<div class="st-hint"></div>' +
-    '</div>';
+    '</div>'+
+    '</div>'+
+    '</div>'
+	    ;
 
   const seg = root.querySelector('#st-theme');
   seg.querySelectorAll('button').forEach(function(b){
@@ -1139,25 +1171,25 @@ function buildSettingsUI(root){
         const request = indexedDB.deleteDatabase(db.name);
 
         request.onsuccess = () => {
-          console.log(`База ${db.name} успешно удалена.`);
+          console.log(`🍑 База ${db.name} успешно удалена.`);
           resolve();
         };
 
         request.onerror = (e) => {
-          console.error(`Ошибка при удалении базы ${db.name}:`, e.target.error);
+          console.error(`🍑 Ошибка при удалении базы ${db.name}:`, e.target.error);
           resolve(); 
         };
 
         request.onblocked = () => {
           
-          console.warn(`База ${db.name} заблокирована. Закройте другие вкладки с этой ОС.`);
+          console.warn(`🍑 База ${db.name} заблокирована. Закройте другие вкладки с этой ОС.`);
           resolve(); 
         };
       })));
 
       location.reload();
     } catch (e) {
-      console.error('Критическая ошибка при очистке IndexedDB:', e);
+      console.error('🍑 Критическая ошибка при очистке IndexedDB:', e);
       alert('Не удалось полностью очистить данные. Проверьте консоль (F12).');
     }
   });
@@ -1250,7 +1282,7 @@ function injectSystemStyles(){
     'html[data-theme="light"] .sm-app:hover{background:rgba(0,0,0,.06)!important}',
     'html[data-theme="light"] .sm-empty{color:#5f6368!important}',
     'html[data-theme="light"] #sm-search-input{background:#fff!important;color:#202124!important;border-color:#d6d9e0!important}',
-    'html[data-theme="light"] .app-icon span{color:#f0f0f0!important;text-shadow:none!important}',
+    'html[data-theme="light"] .app-icon span{color:#f0f0f0!important;}',
     'html[data-theme="light"] .app-icon .active{outline-color:var(--accent)}',
     'html[data-theme="light"] .fb,html[data-theme="light"] .fallback{background:#e3e6ec!important;color:#3c4043!important}',
 
@@ -1264,7 +1296,6 @@ function injectSystemStyles(){
     'html[data-theme="light"] .seg button{background:#eef0f4!important;color:#202124!important;border-color:#d6d9e0!important}',
     'html[data-theme="light"] .seg button.on{background:var(--accent)!important;color:#fff!important}',
     'html[data-theme="light"] .st-check{color:#202124!important}',
-    'html[data-theme="light"] .swatch{border-color:#d6d9e0!important}',
     'html[data-theme="light"] .wp-missing{background:#eef0f4!important;color:#5f6368!important}',
     'html[data-theme="light"] .hc-slider{accent-color:var(--accent)}',
 
@@ -1274,8 +1305,8 @@ function injectSystemStyles(){
     '.hc-tray-btn:hover{background:var(--hc-hover)}',
     '.hc-fps{font-size:11px;opacity:.75;margin-right:10px;font-variant-numeric:tabular-nums;user-select:none}',
 
-    '.hc-pop{position:absolute;bottom:calc(100% + 10px);right:0;min-width:230px;padding:12px 14px;',
-      'background:var(--hc-panel);border:1px solid var(--hc-border);border-radius:10px;color:var(--hc-text);',
+    '.hc-pop{position:absolute;bottom:calc(100% + 17px);right:-6px;min-width:230px;padding:12px 14px;',
+      'background:var(--panel-solid);border:1px solid var(--hc-border);border-radius:10px;color:var(--hc-text);',
       'box-shadow:0 14px 40px var(--hc-shadow);display:none;z-index:2147482000}',
     '.hc-pop.open{display:block}',
     '.hc-pop-title{font-size:12px;font-weight:600;margin-bottom:10px;opacity:.85}',
@@ -1284,15 +1315,15 @@ function injectSystemStyles(){
     '.hc-pop-val{font-size:12px;min-width:38px;text-align:right;opacity:.8}',
     '.hc-pop-text{font-size:13px;white-space:nowrap}',
 
-    '.hc-notif-pop{min-width:280px;max-height:340px;display:none;flex-direction:column}',
+    '.hc-notif-pop{min-width:280px;max-height:440px;display:none;flex-direction:column}',
     '.hc-notif-pop.open{display:flex}',
     '.hc-notif-head{display:flex;justify-content:space-between;align-items:center}',
     '.hc-clear{border:none;background:transparent;color:var(--accent);font-size:12px;cursor:pointer;padding:2px 4px;border-radius:4px}',
     '.hc-clear:hover{background:var(--hc-hover)}',
     '.hc-notif-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:260px}',
     '.hc-notif-empty{font-size:12.5px;color:var(--hc-dim);text-align:center;padding:16px 0}',
-    '.hc-notif{padding:8px 10px;border-radius:8px;background:var(--hc-panel2);border:1px solid var(--hc-border);cursor:default}',
-    '.hc-notif.unread{border-left:3px solid var(--accent)}',
+    '.hc-notif{padding:8px 10px;border-radius:8px;background:var(--hc-panel2);border:1px solid var(--hc-border);border-left:2px solid var(--hc-border);cursor:default; margin-right: 3px}',
+    '.hc-notif.unread{background: color-mix(in srgb, var(--accent) 14%, rgba(0,0,0,0.0)); border-left-color: color-mix(in srgb, var(--accent) 64%, rgba(0,0,0,0.0))}',
     '.hc-notif-title{font-size:12.5px;font-weight:600;color:var(--hc-text)}',
     '.hc-notif-text{font-size:12px;color:var(--hc-dim);margin-top:2px}',
     '.hc-notif-time{font-size:10.5px;color:var(--hc-dim);opacity:.7;margin-top:4px}',
@@ -1300,8 +1331,8 @@ function injectSystemStyles(){
       'background:#ef4444;color:#fff;font-size:10px;line-height:15px;text-align:center;font-weight:600}',
     '.hc-toasts{position:fixed;right:14px;bottom:60px;display:flex;flex-direction:column;gap:8px;z-index:2147482000}',
     '.hc-toast{min-width:240px;max-width:320px;padding:10px 14px;border-radius:10px;',
-      'background:var(--hc-panel);border:1px solid var(--hc-border);color:var(--hc-text);',
-      'box-shadow:0 14px 40px var(--hc-shadow);animation:hc-in .25s ease}',
+      'background:var(--panel-solid);border:1px solid var(--hc-border);color:var(--hc-text);',
+      'box-shadow:0 14px 40px var(--hc-shadow);animation:hc-in .27s ease}',
     '.hc-toast.out{opacity:0;transform:translateX(20px);transition:.3s ease}',
     '@keyframes hc-in{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}',
 
@@ -1365,7 +1396,7 @@ window.addEventListener('DOMContentLoaded', function(){
 });
 
 const ICON_POS_KEY = 'hencore_os_icon_pos_v1';
-const GRID = { gw: 100, gh: 108, pad: 10 };
+const GRID = { gw: 96, gh: 108, pad: 4 };
 
 function loadIconPos(){
   try { return JSON.parse(localStorage.getItem(ICON_POS_KEY)) || {}; }
@@ -1520,7 +1551,7 @@ function loadDesktopApps(){
       return raw.filter(function(n){ return known.some(function(a){ return a.name === n; }); });
     }
   }catch(e){}
-  return APPS.slice(0, 2).map(function(a){ return a.name; });
+  return APPS.slice(0, 5).map(function(a){ return a.name; });
 }
 
 function saveDesktopApps(){
@@ -1619,317 +1650,20 @@ window.addEventListener('resize', function(){
   });
 });
 
-const NET_CHECK_MS    = 15000;
-const NET_TIMEOUT_MS  = 6000;
-const NET_HISTORY_MAX = 8;
 
-const NET_PROBES = [
-  { name: 'gstatic',    kind: 'fetch', url: 'https://www.gstatic.com/generate_204', mode: 'no-cors' },
-  { name: 'cloudflare', kind: 'fetch', url: 'https://cloudflare.com/cdn-cgi/trace', mode: 'cors'    },
-  { name: 'google-img', kind: 'image', url: 'https://www.google.com/favicon.ico' }
-];
 
-const NET_SVG =
-  '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">' +
-    '<rect id="nb1" x="2.5"  y="14.5" width="3.4" height="6"  rx="1"/>' +
-    '<rect id="nb2" x="7.7"  y="11.5" width="3.4" height="9"  rx="1"/>' +
-    '<rect id="nb3" x="12.9" y="8.5"  width="3.4" height="12" rx="1"/>' +
-    '<rect id="nb4" x="18.1" y="5.5"  width="3.4" height="15" rx="1"/>' +
-  '</svg>';
-
-let netBtn = null, netRows = {}, netBusy = false;
-let netHistory = [];           
-let netFails = 0;              
-let netWasOffline = null;      
-let netProbeIdx = 0;           
-
-function netSetBars(level, color){
-  if (!netBtn) return;
-  netBtn.style.color = color || '';
-  [1, 2, 3, 4].forEach(function(i){
-    const b = netBtn.querySelector('#nb' + i);
-    if (b) b.style.opacity = i <= level ? '1' : '0.16';
-  });
-}
-
-function netSetRow(key, text){
-  if (netRows[key]) netRows[key].textContent = text;
-}
-
-function netStats(){
-  const ok = netHistory.filter(function(h){ return h.ok; });
-  const rtts = ok.map(function(h){ return h.rtt; });
-  const avg = rtts.length
-    ? Math.round(rtts.reduce(function(a, b){ return a + b; }, 0) / rtts.length)
-    : null;
-  let jitter = null;
-  if (rtts.length >= 2){
-    let s = 0;
-    for (let i = 1; i < rtts.length; i++) s += Math.abs(rtts[i] - rtts[i - 1]);
-    jitter = Math.round(s / (rtts.length - 1));
-  }
-  const loss = netHistory.length
-    ? Math.round((netHistory.length - ok.length) / netHistory.length * 100)
-    : 0;
-  return { avg: avg, jitter: jitter, loss: loss };
-}
-
-function netQuality(rtt){
-  if (rtt === null || rtt < 0) return { bars: 0, label: 'нет соединения', color: '#ef4444' };
-  if (rtt < 120) return { bars: 4, label: 'отличный',       color: '#34d399' };
-  if (rtt < 300) return { bars: 3, label: 'хороший',        color: '#a3e635' };
-  if (rtt < 700) return { bars: 2, label: 'средний',        color: '#fbbf24' };
-  return          { bars: 1, label: 'слабый',              color: '#f97316' };
-}
-
-function netFetchProbe(probe){
-  return new Promise(function(resolve){
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const t0 = performance.now();
-    const timer = setTimeout(function(){ if (ctrl) ctrl.abort(); resolve(null); }, NET_TIMEOUT_MS);
-    const sep = probe.url.indexOf('?') > -1 ? '&' : '?';
-    fetch(probe.url + sep + 't=' + Date.now(), {
-      mode: probe.mode || 'no-cors',
-      cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function(res){
-      clearTimeout(timer);
-       
-      if (probe.mode === 'cors' && res && res.ok === false) return resolve(null);
-      resolve(Math.round(performance.now() - t0));
-    }).catch(function(){ clearTimeout(timer); resolve(null); });
-  });
-}
-
-function netImageProbe(probe){
-  return new Promise(function(resolve){
-    const img = new Image();
-    let done = false;
-    const t0 = performance.now();
-    const timer = setTimeout(function(){
-      if (!done){ done = true; img.src = ''; resolve(null); }
-    }, NET_TIMEOUT_MS);
-    img.onload = function(){
-      if (!done){ done = true; clearTimeout(timer); resolve(Math.round(performance.now() - t0)); }
-    };
-    img.onerror = function(){
-      if (!done){ done = true; clearTimeout(timer); resolve(null); }
-    };
-    const sep = probe.url.indexOf('?') > -1 ? '&' : '?';
-    img.src = probe.url + sep + 't=' + Date.now();
-  });
-}
-
-function netRunProbe(probe){
-  return probe.kind === 'image' ? netImageProbe(probe) : netFetchProbe(probe);
-}
-
-function netPush(ok, rtt){
-  netHistory.push({ ok: ok, rtt: rtt });
-  if (netHistory.length > NET_HISTORY_MAX) netHistory.shift();
-}
-
-function netShowOffline(text){
-  netSetBars(0, '#ef4444');
-  netSetRow('status', text || 'Оффлайн');
-  netSetRow('delay', '—');
-  netSetRow('jitter', '—');
-  netSetRow('loss', '—');
-}
-
-function netApplyState(ok, rtt, probeName){
-  const st = netStats();
-
-  if (ok){
-    netFails = 0;
-    let q = netQuality(st.avg);
-     
-    if (st.loss >= 50)      q = { bars: 1, label: q.label + ' (нестабильно)', color: '#f97316' };
-    else if (st.loss >= 25) q = { bars: Math.max(2, q.bars - 1), label: q.label + ' (потери)', color: '#fbbf24' };
-    netSetBars(q.bars, q.color);
-    netSetRow('status', 'Онлайн — сигнал ' + q.label);
-    netSetRow('delay', (st.avg !== null ? st.avg : rtt) + ' мс');
-    netSetRow('jitter', st.jitter !== null ? '±' + st.jitter + ' мс' : '—');
-    netSetRow('loss', st.loss + '%');
-    netSetRow('probe', probeName);
-  } else {
-    netFails++;
-    if (navigator.onLine === false || netFails >= 2){
-      netShowOffline('Оффлайн');
-      netSetRow('probe', 'все проверки не прошли');
-    } else {
-      netSetBars(1, '#f97316');
-      netSetRow('status', 'Сеть есть, ответ не получен (' + netFails + '/2)');
-      netSetRow('loss', st.loss + '%');
-    }
-  }
-
-  const offlineNow = !ok && (navigator.onLine === false || netFails >= 2);
-  if (offlineNow !== netWasOffline){
-    if (netWasOffline !== null){
-      HENCORE.notify('Сеть', offlineNow ? 'Соединение с интернетом потеряно' : 'Соединение восстановлено');
-    }
-    netWasOffline = offlineNow;
-  }
-}
-
-function netMeasure(){
-  if (netBusy) return;
-  netBusy = true;
-  if (netBtn) netBtn.classList.add('hc-net-busy');
-
-  let i = netProbeIdx;
-  let attempts = 0;
-
-  function step(){
-    if (attempts >= NET_PROBES.length){
-      netProbeIdx = 0;
-      netPush(false, null);
-      netApplyState(false, null, null);
-      netBusy = false;
-      if (netBtn) netBtn.classList.remove('hc-net-busy');
-      return;
-    }
-    const probe = NET_PROBES[i % NET_PROBES.length];
-    attempts++;
-    netRunProbe(probe).then(function(rtt){
-      if (rtt !== null){
-        netProbeIdx = i % NET_PROBES.length;  
-        netPush(true, rtt);
-        netApplyState(true, rtt, probe.name);
-        netBusy = false;
-        if (netBtn) netBtn.classList.remove('hc-net-busy');
-      } else {
-        i++;
-        step();
-      }
-    });
-  }
-  step();
-}
-
-function netConnectionInfo(){
-  const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if (!c) return null;
-  return { type: c.type || '', eff: c.effectiveType || '', dl: c.downlink || null };
-}
-
-function netRefresh(){
-  const info = netConnectionInfo();
-  if (info){
-    if (info.type) netSetRow('type',
-      info.type === 'wifi' ? 'Wi-Fi' :
-      info.type === 'cellular' ? 'Мобильная сеть' :
-      info.type === 'ethernet' ? 'Ethernet' : info.type);
-    if (info.eff) netSetRow('eff', info.eff);
-    if (info.dl) netSetRow('speed', info.dl + ' Мбит/с )');
-  }
-  if (navigator.onLine === false){
-    netPush(false, null);
-    netApplyState(false, null, null);
-    return;
-  }
-  netMeasure();
-}
-
-function initNetIndicator(){
-  if (!tray || !clockEl) return;
-
-  const wrap = document.createElement('div');
-  wrap.className = 'hc-tray-item';
-
-  netBtn = document.createElement('button');
-  netBtn.className = 'hc-tray-btn';
-  netBtn.id = 'hc-net-btn';
-  netBtn.title = 'Состояние сети';
-  netBtn.innerHTML = NET_SVG;
-
-  const pop = makePopover('Интернет');
-  pop.innerHTML +=
-    '<div class="hc-net-row"><span>Статус</span><b id="net-st"></b></div>' +
-    '<div class="hc-net-row"><span>Задержка (сред.)</span><b id="net-rtt"></b></div>' +
-    '<div class="hc-net-row"><span>Дрожание</span><b id="net-jit"></b></div>' +
-    '<div class="hc-net-row"><span>Потери</span><b id="net-loss"></b></div>' +
-    '<div class="hc-net-row"><span>Тип сети</span><b id="net-type"></b></div>' +
-    '<div class="hc-net-row"><span>Профиль</span><b id="net-eff"></b></div>' +
-    '<div class="hc-net-row"><span>Скорость</span><b id="net-dl"></b></div>' +
-    '<div class="hc-net-row"><span>Проверка через</span><b id="net-probe"></b></div>' +
-    '<div class="hc-notif-empty"> </div>';
-
-  netRows = {
-    status: pop.querySelector('#net-st'),
-    delay:  pop.querySelector('#net-rtt'),
-    jitter: pop.querySelector('#net-jit'),
-    loss:   pop.querySelector('#net-loss'),
-    type:   pop.querySelector('#net-type'),
-    eff:    pop.querySelector('#net-eff'),
-    speed:  pop.querySelector('#net-dl'),
-    probe:  pop.querySelector('#net-probe')
-  };
-
-  wrap.appendChild(netBtn); wrap.appendChild(pop);
-  bindTrayToggle(netBtn, pop);
-
-  netBtn.addEventListener('dblclick', function(){
-    netHistory = [];
-    netFails = 0;
-    netRefresh();
-  });
-
-  const fpsEl = tray.querySelector('.hc-fps');
-  if (fpsEl) tray.insertBefore(wrap, fpsEl);
-  else tray.appendChild(wrap);
-
-  netRefresh();
-
-  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if (conn && typeof conn.addEventListener === 'function'){
-    conn.addEventListener('change', netRefresh);
-  }
-  window.addEventListener('online',  netRefresh);
-  window.addEventListener('offline', netRefresh);
-  setInterval(netRefresh, NET_CHECK_MS);
-}
-
-(function injectAddonStyles(){
-  const st = document.createElement('style');
-  st.textContent = [
-    '#desktop.hc-grid-on{',
-      'background-image:radial-gradient(circle, rgba(127,127,127,.4) 1px, transparent 1.6px);',
-      'background-size:' + GRID.gw + 'px ' + GRID.gh + 'px;',
-      'background-position:' + GRID.pad + 'px ' + GRID.pad + 'px',
-    '}',
-    '#desktop .app-icon{position:absolute;touch-action:none;cursor:default;user-select:none;-webkit-user-select:none}',
-    '#desktop .app-icon.hc-drag{opacity:.65;z-index:5;transform:scale(1.06)}',
-    '#hc-net-btn{position:relative}',
-    '#hc-net-btn.hc-net-busy::after{',
-      'content:"";position:absolute;right:1px;top:1px;width:6px;height:6px;border-radius:50%;',
-      'background:var(--accent,#4cc2ff);animation:hc-net-pulse 1s ease-in-out infinite',
-    '}',
-    '@keyframes hc-net-pulse{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}',
-    '.hc-net-row{display:flex;justify-content:space-between;gap:14px;font-size:12.5px;padding:3px 0}',
-    '.hc-net-row span{color:var(--hc-dim,#9aa0a6)}',
-    '.hc-net-row b{font-weight:600;text-align:right}'
-  ].join('\n');
-  (document.head || document.body).appendChild(st);
-})();
-
-window.addEventListener('DOMContentLoaded', function(){
-  initNetIndicator();
-});
-
-'use strict';
 
 (function(){
   if (typeof openApp !== 'function' || typeof createWindow !== 'function'){
-    console.warn('Ядро загрузилось неправильно, Перезапустите HENCORE OS Portable');
+    console.warn('🍑 Ядро персикового веб-топа загрузилось неправильно, Перезапустите HENCORE OS Portable');
+	HENCORE.notify('🍑 Система', 'Ядро персикового веб-топа загрузилось неправильно, Перезапустите HENCORE OS Portable');
     return;
   }
 
   function renumberApp(app){
     const same = openWins.filter(function(w){ return w.app === app; });
     same.forEach(function(w, i){
-      const label = same.length > 1 ? app.name + ' [' + (i + 1) + ']' : app.name;
+      const label = same.length > 1 ? app.name +  ' __ [ ' + (i + 1) + ' Окно ]' : app.name;
       const t = w.el.querySelector('.win-title');
       if (t) t.textContent = label;
       if (w.taskBtn) w.taskBtn.title = label;
@@ -1968,7 +1702,7 @@ window.addEventListener('DOMContentLoaded', function(){
     const btn = document.createElement('button');
     btn.className = 'task-item' + (win ? ' running' : '');
     btn.title = win
-      ? (app.name + ' — окно ' + (openWins.indexOf(win) + 1))
+      ? app.name
       : app.name;
     btn.innerHTML =
       (isBuiltin(app) ? '<span class="fb">⚙</span>' : '<img src="' + (app.icon || '') + '" alt="">');
@@ -1998,14 +1732,14 @@ window.addEventListener('DOMContentLoaded', function(){
       e.preventDefault();
       e.stopPropagation();
 
-      const items = [{ label: 'Новое окно', action: function(){ openApp(app); } }];
+      const items = [{ label: 'Новое окно 📁', action: function(){ openApp(app); } }];
       items.push(isPinned(app)
-        ? { label: 'Открепить от панели задач', action: function(){ togglePinApp(app); } }
-        : { label: 'Закрепить на панели задач', action: function(){ togglePinApp(app); } });
+        ? { label: 'Открепить от панели задач 📌', action: function(){ togglePinApp(app); } }
+        : { label: 'Закрепить на панели задач 📍', action: function(){ togglePinApp(app); } });
 
       const wins = openWins.filter(function(w){ return w.app === app; });
       if (wins.length > 1){
-        items.push({ label: 'Закрыть все окна (' + wins.length + ')', action: function(){
+        items.push({ label: 'Закрыть все окна (' + wins.length + ') ❌', action: function(){
           wins.slice().forEach(function(w){ closeWin(w); });
         }});
       }
@@ -2016,22 +1750,23 @@ window.addEventListener('DOMContentLoaded', function(){
     return btn;
   };
 
-  console.log('[MultiWindows] Несколько окон одного приложения включены');
+  console.log('🍑 Несколько окон одного приложения включены');
 })();
 
 
 (function () {
-  'use strict';
+  
 
   var CFG = {
     height: 3,                             
     bottom: 1,                             
-    radius: 3,                               
+    radius: 10,                               
     idle: 5,                           
-    hover: 6,                              
-    hoverA: 16,                              
+    hover: 7,                              
+    hoverA: 15,                              
     active: 19,                              
-    color: 'var(--accent, #4cc2ff)'
+    color: 'color-mix(in srgb, rgb(255,255,255) 9%, var(--accent));',
+    colorAR: 'color-mix(in srgb, rgb(255,255,255) 47%, var(--accent));'
   };
 
   function injectStyles() {
@@ -2057,11 +1792,13 @@ window.addEventListener('DOMContentLoaded', function(){
 #taskitems .task-item.running::after{
   opacity:1;
   width:${CFG.idle}px;
+  background:${CFG.colorAR};
   transform:translateX(-50%) scaleX(1);
 }
 #taskitems .task-item.running:hover::after{ width:${CFG.hoverA}px; }
 #taskitems .task-item.active::after{
   opacity:1;
+  background:${CFG.color};
   width:${CFG.active}px;
   transform:translateX(-50%) scaleX(1);
 }
@@ -2082,7 +1819,7 @@ window.addEventListener('DOMContentLoaded', function(){
 
 
 (function(){
-'use strict';
+
 
 if (window.HENCORE_WIDGETS_LOADED) return;
 window.HENCORE_WIDGETS_LOADED = true;
@@ -2181,12 +1918,12 @@ function widgetMenuItems(e){
   var extra = [];
   Object.keys(DEFS).forEach(function(type){
     extra.push({
-      label: 'Добавить виджет: ' + DEFS[type].title,
+      label: 'Добавить виджет: ' + DEFS[type].title + ' 🍑',
       action: function(){ addWidget(type, e.clientX, e.clientY); }
     });
   });
   if (widgets.length){
-    extra.push({ label: 'Убрать все виджеты', action: clearAllWidgets });
+    extra.push({ label: 'Убрать все виджеты 🗑', action: clearAllWidgets });
   }
   return extra;
 }
@@ -2235,7 +1972,7 @@ function renderWidget(w){
   el.style.top = w.y + 'px';
   el.innerHTML =
     '<div class="hc-wdg-head">' +
-      '<span class="hc-wdg-title">' + def.title + '</span>' +
+      '<span class="hc-wdg-title">' + def.title + ' 🍑' + '</span>' +
       '<button class="hc-wdg-close" title="Убрать виджет">&#10005;</button>' +
     '</div>' +
     '<div class="hc-wdg-body"></div>';
@@ -2703,7 +2440,7 @@ function buildMines(w){
       stopTimer();
       for (i = 0; i < N; i++) if (d.mines[i]) d.flag[i] = true;
       if (window.HENCORE && HENCORE.notify)
-        HENCORE.notify('Сапёр', 'Поле разминировано за ' + d.time + ' с! \u270C');
+        HENCORE.notify('🍑 Сапёр', 'Поле разминировано за ' + d.time + ' с! \u270C');
     }
   }
 
@@ -2803,7 +2540,7 @@ function injectStyles(){
     'html[data-theme="light"] .hc-wdg-close:hover{background:rgba(0,0,0,.08)}',
     '.hc-wdg-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 10px}',
 
-    '.wdg-clk-time{font-size:38px;font-weight:700;letter-spacing:1px;text-align:center;',
+    '.wdg-clk-time{font-size:38px;font-weight:700;letter-spacing:1px;text-align:center; ',
       'font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px}',
     '.wdg-clk-date{text-align:center;font-size:13px;opacity:.75;margin-top:2px}',
 
@@ -2905,7 +2642,7 @@ if (document.readyState === 'loading'){
 })();
 
 (function () {
-'use strict';
+
 
 const style = document.createElement('style');
 style.textContent = `
@@ -2933,7 +2670,7 @@ document.head.appendChild(style);
 
 function notify(title, text) {
   if (window.HENCORE && HENCORE.notify) HENCORE.notify(title, text);
-  else console.log('[ScreenTool] ' + title + ': ' + text);
+  else console.log('🍑 ' + title + ': ' + text);
 }
 
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -3016,7 +2753,7 @@ async function takeScreenshot() {
       audio: false
     });
   } catch (e) {
-    notify('Скриншот', 'Захват отменён или не разрешён.');
+    notify('🍑 Скриншот', 'Захват отменён или не разрешён.');
     return;
   }
 
@@ -3040,9 +2777,9 @@ async function takeScreenshot() {
   canvas.toBlob(function (blob) {
     if (blob) {
       downloadBlob(blob, fileName('png'));
-      notify('Скриншот', 'Скриншот сохранён: ' + fileName('png'));
+      notify('🍑 Скриншот', 'Скриншот сохранён: ' + fileName('png'));
     } else {
-      notify('Скриншот', 'Не удалось создать изображение.');
+      notify('🍑 Скриншот', 'Не удалось создать изображение.');
     }
   }, 'image/png');
 }
@@ -3061,7 +2798,7 @@ async function startRecording() {
       audio: { echoCancellation: false, noiseSuppression: false }
     });
   } catch (e) {
-    notify('Запись экрана', 'Захват отменён или не разрешён.');
+    notify('🍑 Запись экрана', 'Захват отменён или не разрешён.');
     return;
   }
 
@@ -3083,7 +2820,7 @@ async function startRecording() {
     stream.getTracks().forEach(function (t) { t.stop(); });
     const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
     downloadBlob(blob, fileName('webm'));
-    notify('Запись экрана', 'Видео сохранено: ' + fileName('webm'));
+    notify('🍑 Запись экрана', 'Видео сохранено: ' + fileName('webm'));
     cleanupRecording();
   };
 
@@ -3151,11 +2888,11 @@ window.ScreenTool = {
     '#taskitems::-webkit-scrollbar{display:none !important;width:0;height:0}',
     '#taskitems .task-item{flex:0 0 auto}',
     '.hc-tb-arrow{all:unset;box-sizing:border-box;display:none;align-items:center;justify-content:center;',
-      'width:20px;min-width:20px;height:100%;cursor:pointer;color:var(--hc-text,#e8eaed);',
+      'width:20px;min-width:20px;height:100%;cursor:pointer;color:var(--hc-text,#e8eaed); margin: 0 4px;',
       'flex:0 0 auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
     '.hc-tb-arrow.show{display:flex}',
-    '.hc-tb-arrow:hover{background:var(--hc-hover,rgba(255,255,255,.12))}',
-    '.hc-tb-arrow:active{background:var(--hc-hover,rgba(255,255,255,.2))}',
+    '.hc-tb-arrow:hover{color:var(--accent-light)}',
+    '.hc-tb-arrow:active{color:var(--accent)}',
     '.hc-tb-arrow svg{display:block;pointer-events:none}'
   ].join('\n');
   (document.head || document.body).appendChild(st);
@@ -3236,496 +2973,228 @@ window.ScreenTool = {
     };
   }
 })();
-'use strict';
 
-(function greetingOnLogin(){
 
-  function getGreeting(h){
-    if (h >= 5  && h < 12) return 'Доброе утро, Администратор';
-    if (h >= 12 && h < 18) return 'Добрый день, Администратор';
-    if (h >= 18 && h < 23) return 'Добрый вечер, Администратор';
-    return 'Доброй ночи, Администратор';   
-  }
-
-  function tryNotify(attempt){
-    if (window.HENCORE && typeof window.HENCORE.notify === 'function'){
-      const hour = new Date().getHours();
-      window.HENCORE.notify('Система', getGreeting(hour) + '!');
-    } else if (attempt < 50){
-
-      setTimeout(function(){ tryNotify(attempt + 1); }, 100);
-    }
-  }
-
-  if (document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', function(){ tryNotify(0); });
-  } else {
-    tryNotify(0);
-  }
-})();
-
-'use strict';
 
 (function () {
+  'use strict';
 
-  if (typeof buildSettingsUI !== 'function' || typeof HENCORE === 'undefined') {
-    console.warn('[LockScreen] Ядро HENCORE OS не найдено — аддон отключён. Подключите файл после CoreOS.js');
-    return;
-  }
+  const DB_NAME = 'FileVaultDB';
+  const DB_VERSION = 1;
+  const STORE = 'files';
 
-  var LOCK_KEY   = 'hencore_os_lock_v1';
-  var DEF_LOCK   = { method: 'off', pin: '', pass: '', showNotifs: true, maxNotifs: 3, idleMin: 0 };
-  var METHODS    = ['off', 'swipe', 'pin', 'pass'];
-  var METHOD_TXT = { off: 'Отключено', swipe: 'Кнопка (без пароля)', pin: 'PIN-код', pass: 'Пароль' };
+  
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 
-  var lockCfg = (function () {
-    try {
-      var raw = JSON.parse(localStorage.getItem(LOCK_KEY));
-      if (raw && typeof raw === 'object') return Object.assign({}, DEF_LOCK, raw);
-    } catch (e) {}
-    return Object.assign({}, DEF_LOCK);
-  })();
+  let capturedBlob = null;
+  let currentModal = null;
 
-  function saveLock() {
-    try { localStorage.setItem(LOCK_KEY, JSON.stringify(lockCfg)); } catch (e) {}
-  }
-
-  function hashSecret(s) {
-    var h = 0x811c9dc5;
-    for (var i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193) >>> 0;
+  
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey && (e.key === '`' || e.code === 'Backquote')) {
+      e.preventDefault();
+      if (!currentModal) takeScreenshot();
     }
-    return 'h' + h.toString(36) + '_' + s.length.toString(36);
-  }
+  });
 
-  function hasSecret() {
-    if (lockCfg.method === 'pin')  return !!lockCfg.pin;
-    if (lockCfg.method === 'pass') return !!lockCfg.pass;
-    return true;
-  }
-
-  (function injectLockStyles() {
-    var st = document.createElement('style');
-    st.textContent = [
-      '#hc-lock{position:fixed;inset:0;z-index:999999;display:none;flex-direction:column;',
-        'align-items:center;justify-content:center;gap:14px;color:#fff;',
-        'background-size:cover;background-position:center;',
-        'font-family:inherit;user-select:none;-webkit-user-select:none;}',
-      '#hc-lock.open{display:flex}',
-      '#hc-lock::before{content:"";position:absolute;inset:0;',
-        'background:rgba(8,10,14,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}',
-      '#hc-lock > *{position:relative;z-index:1}',
-      '#hc-lock .lc-clock{font-size:64px;font-weight:600;letter-spacing:2px;line-height:1;',
-        'text-shadow:0 2px 18px rgba(0,0,0,.6)}',
-      '#hc-lock .lc-date{font-size:15px;opacity:.85;text-shadow:0 1px 8px rgba(0,0,0,.6)}',
-      '#hc-lock .lc-hello{font-size:14px;opacity:.7;text-shadow:0 1px 8px rgba(0,0,0,.6)}',
-      '#hc-lock .lc-card{width:290px;max-width:90vw;padding:16px;border-radius:16px;',
-        'background:rgba(18,21,26,.72);border:1px solid rgba(255,255,255,.16);',
-        'box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px;',
-        'align-items:center}',
-      '#hc-lock .lc-dots{display:flex;gap:9px;height:12px;align-items:center}',
-      '#hc-lock .lc-dots i{width:10px;height:10px;border-radius:50%;',
-        'background:rgba(255,255,255,.28);transition:all .15s}',
-      '#hc-lock .lc-dots i.f{background:var(--accent,#4cc2ff);transform:scale(1.15)}',
-      '#hc-lock .lc-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:230px}',
-      '#hc-lock .lc-key{all:unset;cursor:pointer;text-align:center;font-size:19px;padding:11px 0;',
-        'border-radius:12px;background:rgba(255,255,255,.1);transition:background .12s}',
-      '#hc-lock .lc-key:hover{background:rgba(255,255,255,.2)}',
-      '#hc-lock .lc-key:active{background:rgba(255,255,255,.32)}',
-      '#hc-lock .lc-key.ghost{font-size:14px}',
-      '#hc-lock .lc-pass{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);',
-        'background:rgba(255,255,255,.1);color:#fff;font-size:14px;outline:none;text-align:center}',
-      '#hc-lock .lc-pass::placeholder{color:rgba(255,255,255,.5)}',
-      '#hc-lock .lc-btn{all:unset;cursor:pointer;font-size:13.5px;padding:9px 16px;border-radius:10px;',
-        'background:rgba(255,255,255,.14)}',
-      '#hc-lock .lc-btn:hover{background:rgba(255,255,255,.24)}',
-      '#hc-lock .lc-btn.accent{background:var(--accent,#4cc2ff);color:#0b0e13;font-weight:600}',
-      '#hc-lock .lc-err{font-size:12.5px;color:#ff8a8a;min-height:16px;text-align:center}',
-      '#hc-lock .lc-notifs{width:290px;max-width:90vw;display:flex;flex-direction:column;gap:6px;',
-        'max-height:34vh;overflow-y:auto}',
-      '#hc-lock .lc-notif{padding:9px 12px;border-radius:12px;background:rgba(18,21,26,.72);',
-        'border:1px solid rgba(255,255,255,.14);text-shadow:0 1px 6px rgba(0,0,0,.5)}',
-      '#hc-lock .lc-notif .t{font-size:12.5px;font-weight:600}',
-      '#hc-lock .lc-notif .x{font-size:12px;opacity:.8;word-break:break-word}',
-      '#hc-lock .lc-notif .w{font-size:10.5px;opacity:.55;margin-top:2px}',
-      '#hc-lock .lc-shake{animation:lc-shake .4s}',
-      '@keyframes lc-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}',
-        '40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}',
-      'html[data-theme="light"] #hc-lock::before{background:rgba(240,242,246,.5)}',
-      'html[data-theme="light"] #hc-lock .lc-card{background:rgba(250,250,252,.8);color:#202124;',
-        'border-color:rgba(0,0,0,.12)}',
-      'html[data-theme="light"] #hc-lock .lc-clock,',
-      'html[data-theme="light"] #hc-lock .lc-date,',
-      'html[data-theme="light"] #hc-lock .lc-hello{color:#202124;text-shadow:0 1px 8px rgba(255,255,255,.6)}',
-      'html[data-theme="light"] #hc-lock .lc-key{background:rgba(0,0,0,.08)}',
-      'html[data-theme="light"] #hc-lock .lc-key:hover{background:rgba(0,0,0,.16)}',
-      'html[data-theme="light"] #hc-lock .lc-pass{background:rgba(0,0,0,.06);color:#202124;',
-        'border-color:rgba(0,0,0,.25)}',
-      'html[data-theme="light"] #hc-lock .lc-notif{background:rgba(250,250,252,.82);color:#202124;',
-        'border-color:rgba(0,0,0,.12)}',
-      '/* раздел в настройках */',
-      '.lc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}',
-      '.lc-row label{font-size:12.5px}'
-    ].join('\n');
-    (document.head || document.body).appendChild(st);
-  })();
-
-  var lockEl = null;
-  var lockOpen = false;
-
-  function ensureLockEl() {
-    if (lockEl) return lockEl;
-    lockEl = document.createElement('div');
-    lockEl.id = 'hc-lock';
-    lockEl.setAttribute('role', 'dialog');
-    lockEl.setAttribute('aria-label', 'Экран блокировки');
-    document.body.appendChild(lockEl);
-    return lockEl;
-  }
-
-  function lockWallpaper() {
+  
+  async function takeScreenshot() {
+    let stream;
     try {
-      var w = settings.wallpaper, url;
-      if (typeof w === 'string' && w.indexOf('c:') === 0) {
-        url = customUrlCache[w.slice(2)] || WALLPAPERS[0];
-      } else {
-        url = WALLPAPERS[Number(w) || 0] || WALLPAPERS[0];
-      }
-      ensureLockEl().style.backgroundImage = 'url("' + url + '")';
-    } catch (e) {}
-  }
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30 },
+        audio: false
+      });
+    } catch (err) {
+      if (err.name !== 'NotAllowedError') console.error('Ошибка захвата экрана:', err);
+      return;
+    }
 
-  function greeting() {
-    var h = new Date().getHours();
-    if (h >= 5 && h < 12)  return 'Доброе утро, Администратор';
-    if (h >= 12 && h < 18) return 'Добрый день, Администратор';
-    if (h >= 18 && h < 23) return 'Добрый вечер, Администратор';
-    return 'Доброй ночи, Администратор';
-  }
-
-  function pad(n) { return String(n).padStart(2, '0'); }
-
-  function tickClock() {
-    if (!lockOpen || !lockEl) return;
-    var d = new Date();
-    var c = lockEl.querySelector('.lc-clock');
-    var t = lockEl.querySelector('.lc-date');
-    if (c) c.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
-    if (t) t.textContent = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
-  }
-  setInterval(tickClock, 1000);
-
-  function renderLockNotifs() {
-    if (!lockEl) return;
-    var box = lockEl.querySelector('.lc-notifs');
-    if (!box) return;
-    box.innerHTML = '';
-    if (!lockCfg.showNotifs) return;
-    var list = [];
-    try {
-      if (typeof notifications !== 'undefined' && Array.isArray(notifications)) {
-        list = notifications.slice(0, lockCfg.maxNotifs > 0 ? lockCfg.maxNotifs : 10);
-      }
-    } catch (e) {}
-    if (!list.length) return;
-    list.forEach(function (n) {
-      var d = document.createElement('div');
-      d.className = 'lc-notif';
-      var t = new Date(n.t);
-      d.innerHTML =
-        '<div class="t"></div>' +
-        '<div class="x"></div>' +
-        '<div class="w">' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + '</div>';
-      d.querySelector('.t').textContent = n.title || 'Уведомление';
-      d.querySelector('.x').textContent = n.text || '';
-      box.appendChild(d);
+    const video = document.createElement('video');
+    video.srcObject = stream;
+    video.muted = true;
+    await new Promise((resolve) => {
+      video.onloadedmetadata = () => { video.play(); resolve(); };
     });
+    await new Promise((r) => setTimeout(r, 300));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    stream.getTracks().forEach((t) => t.stop());
+
+    canvas.toBlob((blob) => {
+      if (blob) { capturedBlob = blob; showModal(blob); }
+    }, 'image/png');
   }
 
-  function secretInput(method) {
-    if (method === 'pin')  return lockCfg.pin;
-    if (method === 'pass') return lockCfg.pass;
-    return '';
-  }
-
-  function buildUnlockUI() {
-    var el = ensureLockEl();
-    var card = el.querySelector('.lc-card');
-    if (card) card.remove();
-
-    card = document.createElement('div');
-    card.className = 'lc-card';
-
-    var err = document.createElement('div');
-    err.className = 'lc-err';
-
-    if (lockCfg.method === 'pin' && hasSecret()) {
-      var dots = document.createElement('div');
-      dots.className = 'lc-dots';
-      for (var i = 0; i < lockCfg.pin.length; i++) dots.appendChild(document.createElement('i'));
-      var pad_ = document.createElement('div');
-      pad_.className = 'lc-keypad';
-      var keys = ['1','2','3','4','5','6','7','8','9','⌫','0','→'];
-      var entered = '';
-      var dotEls = dots.querySelectorAll('i');
-      function paint() {
-        for (var i = 0; i < dotEls.length; i++) dotEls[i].classList.toggle('f', i < entered.length);
-      }
-      function submit() {
-        if (hashSecret(entered) === lockCfg.pin) unlock(true);
-        else { fail(err, dots); entered = ''; paint(); }
-      }
-      keys.forEach(function (k) {
-        var b = document.createElement('button');
-        b.className = 'lc-key' + (k.length > 1 ? ' ghost' : '');
-        b.textContent = k;
-        b.addEventListener('click', function () {
-          if (k === '⌫') { entered = entered.slice(0, -1); paint(); return; }
-          if (k === '→') { submit(); return; }
-          if (entered.length >= lockCfg.pin.length) return;
-          entered += k;
-          paint();
-          err.textContent = '';
-          if (entered.length === lockCfg.pin.length) setTimeout(submit, 120);
-        });
-        pad_.appendChild(b);
-      });
-      card.appendChild(dots);
-      card.appendChild(pad_);
-    } else if (lockCfg.method === 'pass' && hasSecret()) {
-      var inp = document.createElement('input');
-      inp.className = 'lc-pass';
-      inp.type = 'password';
-      inp.placeholder = 'Введите пароль';
-      inp.autocomplete = 'off';
-      var ok = document.createElement('button');
-      ok.className = 'lc-btn accent';
-      ok.textContent = 'Войти';
-      ok.addEventListener('click', function () {
-        if (hashSecret(inp.value) === lockCfg.pass) unlock(true);
-        else fail(err, card);
-      });
-      inp.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') ok.click();
-      });
-      card.appendChild(inp);
-      card.appendChild(ok);
-      setTimeout(function () { inp.focus(); }, 50);
-    } else {
-       
-      var b = document.createElement('button');
-      b.className = 'lc-btn accent';
-      b.textContent = 'Разблокировать';
-      b.addEventListener('click', function () { unlock(false); });
-      card.appendChild(b);
-      if (lockCfg.method !== 'swipe' && !hasSecret()) {
-        err.textContent = METHOD_TXT[lockCfg.method] + ' не задан — задайте его в Настройках.';
-      }
-    }
-
-    card.appendChild(err);
-    el.appendChild(card);
-  }
-
-  function fail(errEl, shakeTarget) {
-    if (errEl) errEl.textContent = 'Неверно. Попробуйте ещё раз.';
-    if (shakeTarget) {
-      shakeTarget.classList.remove('lc-shake');
-      void shakeTarget.offsetWidth;
-      shakeTarget.classList.add('lc-shake');
-    }
-  }
-
-  function showLock() {
-    if (lockOpen) return;
-    var el = ensureLockEl();
-    lockWallpaper();
-
-    el.innerHTML =
-      '<div class="lc-clock"></div>' +
-      '<div class="lc-date"></div>' +
-      '<div class="lc-hello"></div>' +
-      '<div class="lc-notifs"></div>';
-
-    el.querySelector('.lc-hello').textContent = greeting();
-    buildUnlockUI();
-    renderLockNotifs();
-
-    try { closeAllPops(); } catch (e) {}
-    try { if (typeof toggleStartMenu === 'function') toggleStartMenu(false); } catch (e) {}
-
-    el.classList.add('open');
-    lockOpen = true;
-    lastActivity = Date.now();
-    tickClock();
-  }
-
-  function unlock() {
-    if (!lockOpen || !lockEl) return;
-    lockEl.classList.remove('open');
-    lockEl.innerHTML = '';
-    lockOpen = false;
-    lastActivity = Date.now();
-  }
-
-  HENCORE.lock = function () { showLock(); };
-
-  var lastActivity = Date.now();
-  ['pointerdown', 'keydown', 'wheel', 'pointermove'].forEach(function (ev) {
-    document.addEventListener(ev, function () { lastActivity = Date.now(); }, { passive: true });
-  });
-
-  setInterval(function () {
-    if (!lockOpen || lockCfg.idleMin <= 0) return;
-    if (Date.now() - lastActivity >= lockCfg.idleMin * 60000) showLock();
-  }, 15000);
-
-  window.addEventListener('DOMContentLoaded', function () {
-    setTimeout(function () {
-      if (lockCfg.method !== 'off' && typeof desktop !== 'undefined') showLock();
-    }, 700);
-  });
-
-  function buildLockSection(root) {
-
-    root.insertAdjacentHTML('beforeend',
-      '<div class="st-section" id="lc-section"><h3>Экран блокировки</h3>' +
-
-        '<div class="lc-row"><label>Способ входа:</label>' +
-          '<div class="seg" id="lc-method">' +
-            '<button data-v="off">Отключено</button>' +
-            '<button data-v="swipe">Кнопка</button>' +
-            '<button data-v="pin">PIN-код</button>' +
-            '<button data-v="pass">Пароль</button>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="lc-row" id="lc-secret-row">' +
-          '<label id="lc-secret-lbl">PIN-код:</label>' +
-          '<input type="password" id="lc-secret-inp" placeholder="4–8 символов" style="width:130px">' +
-          '<button class="st-btn" id="lc-secret-save">Сохранить</button>' +
-        '</div>' +
-
-        '<div class="lc-row"><label>Уведомления на экране:</label>' +
-          '<div class="seg" id="lc-notifs">' +
-            '<button data-v="1">Показывать</button>' +
-            '<button data-v="0">Скрывать</button>' +
-          '</div>' +
-          '<label>Сколько:</label>' +
-          '<select id="lc-notifs-count">' +
-            '<option value="1">1</option><option value="3">3</option>' +
-            '<option value="5">5</option><option value="10">Все</option>' +
-          '</select>' +
-        '</div>' +
-
-        '<div class="lc-row"><label>Автоблокировка при простое:</label>' +
-          '<select id="lc-idle">' +
-            '<option value="0">Выключена</option><option value="1">1 мин</option>' +
-            '<option value="5">5 мин</option><option value="10">10 мин</option>' +
-            '<option value="30">30 мин</option>' +
-          '</select>' +
-        '</div>' +
-
-        '<div class="st-row">' +
-          '<button class="st-btn accent" id="lc-now">Заблокировать сейчас</button>' +
-        '</div>' +
-        '<div class="st-hint">PIN и пароль хранятся только в этом браузере. ' +
-          'Блокировка также включается при запуске системы и по вызову HENCORE.lock().</div>' +
-      '</div>'
-    );
-
-    var $ = function (sel) { return root.querySelector(sel); };
-
-    function refreshSecretRow() {
-      var isPin  = lockCfg.method === 'pin';
-      var isPass = lockCfg.method === 'pass';
-      var row = $('#lc-secret-row');
-      row.style.display = (isPin || isPass) ? '' : 'none';
-      $('#lc-secret-lbl').textContent = isPin ? 'Новый PIN (4–8 цифр):' : 'Новый пароль:';
-      var inp = $('#lc-secret-inp');
-      inp.value = '';
-      inp.placeholder = isPin ? '4–8 цифр' : 'минимум 4 символа';
-    }
-
-    var seg = $('#lc-method');
-    seg.querySelectorAll('button').forEach(function (b) {
-      b.classList.toggle('on', b.dataset.v === lockCfg.method);
-      b.addEventListener('click', function () {
-        lockCfg.method = b.dataset.v;
-        saveLock();
-        seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-        refreshSecretRow();
-        if (lockCfg.method !== 'off' && !hasSecret() && lockCfg.method !== 'swipe') {
-          HENCORE.notify('Экран блокировки', 'Задайте ' +
-            (lockCfg.method === 'pin' ? 'PIN-код' : 'пароль') + ' ниже — иначе вход будет без защиты.');
+  
+  function ensureDB() {
+    
+    if (typeof db !== 'undefined' && db) return Promise.resolve(db);
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          const s = d.createObjectStore(STORE, { keyPath: 'id' });
+          s.createIndex('parentId', 'parentId', { unique: false });
+          s.createIndex('name', 'name', { unique: false });
+          s.createIndex('type', 'type', { unique: false });
+          s.createIndex('trashed', 'trashed', { unique: false });
         }
-      });
+      };
+      req.onsuccess = (e) => { window.db = e.target.result; resolve(e.target.result); };
+      req.onerror = (e) => reject(e.target.error);
     });
-
-    $('#lc-secret-save').addEventListener('click', function () {
-      var v = $('#lc-secret-inp').value;
-      if (lockCfg.method === 'pin') {
-        if (!/^\d{4,8}$/.test(v)) { HENCORE.notify('Экран блокировки', 'PIN — это от 4 до 8 цифр.'); return; }
-        lockCfg.pin = hashSecret(v);
-      } else if (lockCfg.method === 'pass') {
-        if (v.length < 4) { HENCORE.notify('Экран блокировки', 'Пароль — минимум 4 символа.'); return; }
-        lockCfg.pass = hashSecret(v);
-      }
-      saveLock();
-      $('#lc-secret-inp').value = '';
-      HENCORE.notify('Экран блокировки', 'Способ входа обновлён: ' + METHOD_TXT[lockCfg.method] + '.');
-    });
-    $('#lc-secret-inp').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') $('#lc-secret-save').click();
-    });
-
-    var segN = $('#lc-notifs');
-    segN.querySelectorAll('button').forEach(function (b) {
-      var on = (lockCfg.showNotifs ? '1' : '0') === b.dataset.v;
-      b.classList.toggle('on', on);
-      b.addEventListener('click', function () {
-        lockCfg.showNotifs = b.dataset.v === '1';
-        saveLock();
-        segN.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      });
-    });
-    var cnt = $('#lc-notifs-count');
-    cnt.value = String(lockCfg.maxNotifs);
-    cnt.addEventListener('change', function () {
-      lockCfg.maxNotifs = Number(cnt.value) || 1;
-      saveLock();
-    });
-
-    var idle = $('#lc-idle');
-    idle.value = String(lockCfg.idleMin);
-    idle.addEventListener('change', function () {
-      lockCfg.idleMin = Number(idle.value) || 0;
-      saveLock();
-    });
-
-    $('#lc-now').addEventListener('click', function () {
-      if (lockCfg.method === 'off') {
-        HENCORE.notify('Экран блокировки', 'Сначала выберите способ входа выше.');
-        return;
-      }
-      if (!hasSecret() && lockCfg.method !== 'swipe') {
-        HENCORE.notify('Экран блокировки', 'Сначала задайте ' +
-          (lockCfg.method === 'pin' ? 'PIN-код' : 'пароль') + '.');
-        return;
-      }
-      showLock();
-    });
-
-    refreshSecretRow();
   }
 
-  var origBuildSettingsUI = buildSettingsUI;
-  buildSettingsUI = function (root) {
-    origBuildSettingsUI(root);
-    try { buildLockSection(root); } catch (e) { console.warn('[LockScreen] раздел настроек:', e); }
-  };
+  
+  async function saveToDB() {
+    const database = await ensureDB();
+    const item = {
+      id: uid(),
+      name: 'SHINKOR_SCREENSHOT.png',
+      type: 'file',
+      parentId: null,              
+      size: capturedBlob.size,
+      blob: capturedBlob,
+      mime: 'image/png',
+      created: Date.now(),
+      modified: Date.now(),
+      trashed: false
+    };
+    return new Promise((res, rej) => {
+      const r = database.transaction(STORE, 'readwrite').objectStore(STORE).add(item);
+      r.onsuccess = () => res(item);
+      r.onerror = () => rej(r.error);
+    });
+  }
 
-  console.log('[LockScreen] Экран блокировки включён');
+  
+  function showModal(blob) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+      position: fixed; inset: 0; z-index: 2147483646;
+      background: rgba(0,0,0,.55);
+      display: flex; align-items: center; justify-content: center;
+      font-family: system-ui, sans-serif;
+    `;
 
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+      position: relative;
+      background: #1e1e22;
+      border: 1px solid #333;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+      color: #eee;
+      max-width: 640px;
+      width: 90vw;
+      text-align: center;
+    `;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.textContent = '\u00D7';
+    closeBtn.title = 'Закрыть';
+    closeBtn.style.cssText = `
+      position: absolute; top: 8px; right: 8px;
+      width: 30px; height: 30px;
+      border: none; border-radius: 8px;
+      background: #3a3a40; color: #9a9aa0;
+      font-size: 20px; line-height: 1; cursor: pointer;
+      transition: background .15s, color .15s;
+    `;
+    closeBtn.onmouseenter = () => { closeBtn.style.background = '#4a4a52'; closeBtn.style.color = '#ddd'; };
+    closeBtn.onmouseleave = () => { closeBtn.style.background = '#3a3a40'; closeBtn.style.color = '#9a9aa0'; };
+
+    const title = document.createElement('div');
+    title.textContent = 'Скриншот готов';
+    title.style.cssText = 'font-size: 18px; font-weight: 600; margin-bottom: 16px;';
+
+    const previewUrl = URL.createObjectURL(blob);
+    const img = document.createElement('img');
+    img.src = previewUrl;
+    img.alt = 'Скриншот';
+    img.style.cssText = `
+      max-width: 100%; max-height: 300px;
+      border-radius: 8px; border: 1px solid #3a3a40;
+      object-fit: contain;
+    `;
+
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;';
+
+    function makeButton(text, color) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.style.cssText = `
+        padding: 10px 20px;
+        border: none; border-radius: 10px;
+        background: ${color};
+        color: #fff; font-size: 14px; font-weight: 500;
+        cursor: pointer; transition: filter .15s;
+      `;
+      b.onmouseenter = () => { b.style.filter = 'brightness(1.15)'; };
+      b.onmouseleave = () => { b.style.filter = 'brightness(1)'; };
+      return b;
+    }
+
+    const saveDbBtn = makeButton('Сохранить на диск HENCORE OS', '#353535');
+    const saveDiskBtn = makeButton('Сохранить на жесткий диск', '#353535');
+
+    closeBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal();
+    });
+
+    function closeModal() {
+      URL.revokeObjectURL(previewUrl);
+      overlay.remove();
+      capturedBlob = null;
+      currentModal = null;
+    }
+
+    saveDbBtn.addEventListener('click', async () => {
+      try {
+        await saveToDB();
+        title.textContent = 'Сохранено в виртуальный диск HENCORE OS \u2713';
+        saveDbBtn.disabled = true;
+        saveDbBtn.style.opacity = '.6';
+        saveDbBtn.onmouseenter = saveDbBtn.onmouseleave = null;
+
+        
+        if (typeof render === 'function') { await render(); }
+        if (typeof toast === 'function') { toast('Скриншот сохранён', 'success'); }
+        if (typeof updateStorageInfo === 'function') { updateStorageInfo(); }
+      } catch (err) {
+        console.error('Ошибка сохранения в IndexedDB:', err);
+        title.textContent = 'Ошибка сохранения \u2716';
+      }
+    });
+
+    saveDiskBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'HENCORE_SCREENSHOT.png';
+      link.href = previewUrl;
+      link.click();
+    });
+
+    btnRow.appendChild(saveDbBtn);
+    btnRow.appendChild(saveDiskBtn);
+    modal.appendChild(closeBtn);
+    modal.appendChild(title);
+    modal.appendChild(img);
+    modal.appendChild(btnRow);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    currentModal = overlay;
+  }
 })();
+
+
+
+console.log('🍑 Ядро персикового веб-топа HENCORE OS Portable загруженно без ошибок')

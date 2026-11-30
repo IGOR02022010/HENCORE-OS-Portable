@@ -14,7 +14,7 @@
   (function injectShowDeskStyles(){
     const st = document.createElement('style');
     st.textContent = [
-'#hc-showdesk{flex:0 0 11px;width:11px;min-width:11px;align-self:stretch;cursor:pointer; right: -11px;',
+'#hc-showdesk{flex:0 0 11px;width:10px;min-width:11px;align-self:stretch;cursor:pointer;   right: -9px; height: 48px; background: rgba(0,0,0,0.45);',
         'position:relative;margin-left:auto;',
         'border-left:1px solid color-mix(in srgb, var(--border) 90%, white);',
         'transition:background .15s ease;-webkit-tap-highlight-color:transparent}',
@@ -63,3 +63,4 @@
     _focusWin(win);
   };
 })();
+console.log('🍑 Функция по сворачиванию окон коректно загруженна')
