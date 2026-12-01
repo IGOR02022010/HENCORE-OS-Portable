@@ -1,7 +1,7 @@
 import os
 import posixpath
 
-def list_files_to_file(output_filename=".$SYSTEM_DATA$.txt", root_dir="."):
+def list_files_to_file(output_filename="[SYSTEM]/.$SYSTEM_DATA$.txt", root_dir="."):
 
     file_paths = []
 
@@ -20,9 +20,9 @@ def list_files_to_file(output_filename=".$SYSTEM_DATA$.txt", root_dir="."):
     with open(output_filename, "w", encoding="utf-8") as f:
         for path in file_paths:
             safe_path = path.replace("'", "\\'")
-            f.write(f"  '{safe_path}',\n")
+            f.write(f"    '{safe_path}',\n")
 
 if __name__ == "__main__":
-    list_files_to_file(".$SYSTEM_DATA$.txt")
+    list_files_to_file("[SYSTEM]/.$SYSTEM_DATA$.txt")
     print("Файл .$SYSTEM_DATA$.txt успешно создан!")
 

@@ -1,6 +1,6 @@
 {
-  "name": "HENCORE-OS-Portable",
-  "short_name": "HENCORE-OS",
+  "name": "HENCORE OS Portable",
+  "short_name": "HENCORE OS",
   "description": "(c) IGOR_02022010 [https://github.com/IGOR02022010/HENCORE-OS-Portable]",
   "start_url": "index.html",
   "display": "standalone",
@@ -8,7 +8,7 @@
   "theme_color": "#0f1014",
   "lang": "ru",
   "icons": [
-    { "src": "[SYSTEM]/PWAico/pwa128.png", "sizes": "128x128", "type": "image/png", "purpose": "any maskable" },
-    { "src": "[SYSTEM]/PWAico/pwa521.png", "sizes": "521x521", "type": "image/png", "purpose": "any maskable" }
+    { "src": "pwa128.png", "sizes": "136x136", "type": "image/png", "purpose": "any maskable" },
+    { "src": "pwa521.png", "sizes": "521x521", "type": "image/png", "purpose": "any maskable" }
   ]
 }

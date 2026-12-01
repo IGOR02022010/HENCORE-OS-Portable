@@ -1,87 +1,79 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
-<head>
+<html lang="ru" data-theme="dark"><head>
+<script>console.log('💽 Начало загрузки персикового веб-топа в RAM...'); console.log('[RUNboot]__')</script>
+<link rel="manifest" href="manifest.json">
+<script>console.log('🔧 BOOT/SW.js (type/js) [Сервис-воркер персиковой системы]')</script><script>if ('serviceWorker' in navigator){  window.addEventListener('load', function(){    navigator.serviceWorker.register('SW.js').catch(function(){  });  });}</script>
+<meta name="theme-color" content="#0f1014">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="[SYSTEM]/Apps/assets/pwa21.png" type="image/x-icon">
-<title>HENCORE OS Portable</title>
-<link rel="stylesheet" href="[SYSTEM]/css/style.css">
+<title>HENCORE OS Portable 🍑</title>
+<script>console.log('🔧 BOOT/style.css (type/css) [Стили персиковой системы]')</script><link rel="stylesheet" href="[SYSTEM]/css/style.css">
 </head>
-<body>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f1014">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-
-<script>
-if ('serviceWorker' in navigator){
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('SW.js').catch(function(){  });
-  });
-}
-</script>
-<!-- Yandex.Metrika counter -->
-<script type="text/javascript">
-    (function(m,e,t,r,i,k,a){
-        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-        m[i].l=1*new Date();
-        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114070464', 'ym');
-
-    ym(114070464, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
-</script>
-<noscript><div><img src="https://mc.yandex.ru/watch/114070464" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
-<!-- /Yandex.Metrika counter --><!-- Yandex.Metrika counter -->
-<script type="text/javascript">
-    (function(m,e,t,r,i,k,a){
-        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-        m[i].l=1*new Date();
-        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114070464', 'ym');
-
-    ym(114070464, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
-</script>
-<noscript><div><img src="https://mc.yandex.ru/watch/114070464" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
-<!-- /Yandex.Metrika counter -->
+<body style="overflow:hidden; width:100%; height: 100%">
   <div id="desktop"></div>
-
-
   <div id="startmenu" class="hidden">
     <div class="sm-search">
-      <input type="text" id="sm-search-input" placeholder="Поиск приложений и игр...">
+      <input type="text" id="sm-search-input" style="text-align:center"  placeholder="Поиск приложений и игр в меню">
     </div>
-    <div class="sm-label">Ваши приложения и игры:</div>
+    <div class="sm-label"><span style="color: var(--accent); padding-right: 3px" onclick=" HENCORE.notify('🍑 Система', 'Поздравляю, ты нажал(а) на пасхалку... Но приза не будет))) 🍑');">• </span> Ваши приложения и игры:</div>
     <div id="sm-grid" class="sm-grid"></div>
-    <div class="sm-footer">
-      <div class="sm-user">
-        <div class="sm-avatar">А</div>
-        <span>Администратор</span>
+    <div class="sm-footer"> 
+	<div class="sm-user">
+	 <div style="display:flex; gap: 5px">
+	  <span onclick=" HENCORE.notify('🍑 Система', 'Ты нажал(а) на название моего веб-топа 🍑');" title="🍑 Персиковый веб-топ HENCORE OS Portable 🍑" style=" padding: 8px 14px;  background:  color-mix(in srgb, var(--panel-solid) 50%, rgba(0,0,0,0.0));  border-radius: 10px; border: 1px solid var(--border); gap:0; ">
+        <span style="color: var(--accent);" >HEN</span><span style="color: var(--accent-light);" >CORE OS Portable</span>
+		</span>	
+		<span  onclick=" HENCORE.notify('🍑 Система', 'И кто тебе дал право жмякать мой персик?!');" title="Курсор убери немедлено, это мой персик!!!" style=" padding: 5px 5px; font-size: 16px; background:  color-mix(in srgb, var(--panel-solid) 50%, rgba(0,0,0,0.0));  border-radius: 10px; border: 1px solid var(--border); gap:0; ">
+       🍑
+		</span>
+		<span  onclick=" HENCORE.notify('🍑 Система', 'Ты нажал(а) на версию моего персикового веб-топа');" title="А это дата релиза этой версии веб-топа..." style=" padding: 8px 10px;  background:  color-mix(in srgb, var(--panel-solid) 50%, rgba(0,0,0,0.0));  border-radius: 10px; border: 1px solid var(--border); gap:0; ">
+         <span style="color: var(--accent-light); font-size: 9px">29112026</span>
+		</span>
       </div>
+      </div>
+      <div style="display:flex; gap: 5px">
+	  <div style="  background:  color-mix(in srgb, var(--panel-solid) 60%, rgba(0,0,0,0.0)); overflow: hidden; border-radius: 10px; border: 1px solid var(--border); gap:0; ">
+      <button  class="sm-lock" onclick="HENCORE.lock()" title="Заблокировать ПК"><img src="[SYSTEM]/Apps/assets/d_lock.png" alt="ICON43" style="height: 23px; width: 23px; "></button>
+      </div>
+	  <div style="  background:  color-mix(in srgb, var(--panel-solid) 60%, rgba(0,0,0,0.0)); overflow: hidden; border-radius: 10px; border: 1px solid var(--border); gap:0; ">
       <button id="sm-power" title="Перезагрузить ПК"><img src="[SYSTEM]/Apps/assets/d_refresh.png" alt="ICON43" style="height: 23px; width: 23px; "></button>
+      </div>
+      </div>
     </div>
   </div>
 
+  
+  
+  <footer  id="taskbar">
+   <div style="backdrop-filter: blur(2px);background:rgba(0,0,0,0.3); height: 48px; min-width: 92px; overflow: hidden; max-width: 97px; font-size: 10px; padding:8px 10px;  align-items:center; justify-content:center; text-align:left; line-height:1.4;">
+   <span style="color: var(--text); " > <span style="color: color-mix(in srgb, var(--accent) 57%, var(--text)) ">H</span>ENCORE OS </span><br>
+     <span style=" font-size: 11px; color: var(--text-dim); " >Portable </span></div>
+    <div style="backdrop-filter: blur(2px);background:rgba(0,0,0,0.3);  border-radius:0 18px  18px 0; height: 48px; border-right: 2px solid var(--border); ">
 
-  <footer  id="taskbar"> 
-    <button id="startbtn" title="Пуск">
+	<button id="startbtn">
       <span class="logo">
-        <span style="background: color-mix(in srgb, var(--accent) 75%, #000000);"></span>
-		<span></span>
-		<span style="background: color-mix(in srgb, var(--accent) 60%, #000000);"></span>
-		<span style="background: color-mix(in srgb, var(--accent) 75%, #000000);"></span>
+        <span style="background: color-mix(in srgb, var(--accent) 73%, #000000); border-radius:10px 2px 2px 2px;"></span>
+		<span style="background: var(--accent);  border-radius:2px ;"></span>
+		<span style="background: color-mix(in srgb, var(--accent) 59%, #000000);"></span>
+		<span style="background: color-mix(in srgb, var(--accent) 74%, #000000); border-radius: 2px 2px 10px  2px ;"></span>
       </span>
-    </button>
-    <div id="taskitems"></div>
-    <div id="tray"><span id="clock"></span>
+    </button></div>
+    <div style="margin: 0 8px" id="taskitems"></div>
+    <div style="backdrop-filter: blur(2px);padding-left:  9px; background: rgba(0,0,0,0.3); border-radius: 18px 0 0 18px ; border-left: 2px solid var(--border); max-width: 366px"><div id="tray"><span id="clock"></span>
   </footer>
-
-  <script src="[SYSTEM]/js/APPdata.js"></script>
-  <script src="[SYSTEM]/js/CONSTdata.js"></script>
-  <script src="[SYSTEM]/js/CoreOS.js"></script>
-  <script src="[SYSTEM]/js/AppInstll.js"></script>
-  <script src="[SYSTEM]/js/SHOWapps.js"></script>
-  <script src="[SYSTEM]/js/DESfolders.js"></script>
-  <script src="[SYSTEM]/js/WeatherWI.js"></script>
+  <script>console.log('🔧 BOOT/APPdata.js (type/js) [Список приложений]')</script><script src="[SYSTEM]/js/APPdata.js"></script>
+  <script>console.log('🔧 BOOT/CONSTdata.js (type/js) [Параметры]')</script><script src="[SYSTEM]/js/CONSTdata.js"></script>
+  <script>console.log('🔧 BOOT/CoreOS.js (type/js) [Ядро системы]')</script><script src="[SYSTEM]/js/CoreOS.js"></script>
+  <script>console.log('🔧 BOOT/Loocscreen.js (type/js) [Экран блокировки]')</script><script src="[SYSTEM]/js/Loocscreen.js"></script>
+  <script>console.log('🔧 BOOT/AppInstll.js (type/js) [Установщик ПО]')</script><script src="[SYSTEM]/js/AppInstll.js"></script>
+  <script>console.log('🔧 BOOT/SHOWapps.js (type/js) [Сворачивание окон]')</script><script src="[SYSTEM]/js/SHOWapps.js"></script>
+  <script>console.log('🔧 BOOT/DESfolders.js (type/js) [Папки на рабочем столе]')</script><script src="[SYSTEM]/js/DESfolders.js"></script>
+  <script>console.log('🔧 BOOT/WeatherWI.js (type/js) [Виджет погоды]')</script><script src="[SYSTEM]/js/WeatherWI.js"></script>
+  <script>console.log('🔧 BOOT/NETdrive.js (type/js) [Анализ сети]')</script><script src="[SYSTEM]/js/NETdrive.js"></script>
+  <script>console.log('🔧 BOOT/HELLO.js (type/js) [Приветствие]')</script><script src="[SYSTEM]/js/HELLO.js"></script>
+  <script>console.log('🔧 BOOT/HStore.js (type/js) [Магазин приложений]')</script><script src="https://cdn.jsdelivr.net/gh/IGOR02022010/HENCORE-OS-Portable@16b18b6e5def41efb496a3122ac9a015aae26356/HStore.js"></script>
 </body>
+<script> setTimeout(function(){  console.log('[ENDboot]__'); console.log(''); console.log('💽 Персиковый веб-топ HENCORE OS Portable полностью загружен'); console.log('')  }, 520);</script>
 </html>

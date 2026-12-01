@@ -18,7 +18,7 @@ ANDROID_ROOT = os.path.abspath(os.path.dirname(__file__)) if __file__ else os.ge
 
 CERT_FILE = "cert.pem"
 KEY_FILE = "key.pem"
-DESKTOP_UI = "Desktop_UI"  
+DESKTOP_UI = "index.html"  
 
 def ensure_module(module_name, pip_name=None):
 
@@ -200,7 +200,6 @@ class IIA_Ultimate_Handler(http.server.SimpleHTTPRequestHandler):
                <br>
                <a class="btn" href="index.html">[Запусить_HENCORE_OS_(→)]</a><br>
                <a class="btn" href="/chat_inter">[Перейти_в_чат_(→)]</a><br>
-               <a class="btn" href="/storage">[Перейти_в_хранилище_(→)]</a><br>
                <a href="javascript:void(0);" onclick="window.location.reload();" class="btn">[Перезагрузить_страницу_(→)]</a>
                <br>
                <hr>
@@ -358,30 +357,9 @@ def get_ip():
 
 local_ip = get_ip()
 print()
-print("_" * 59)
-print("            [/_] \\|SERVER_CONTROL_LIST|/")
-print("=" * 59)
-print("                  NWS_959 SGO STATUS: ")
-print(f"[i] HTTP_HOME.LIST.URL: https://localhost:{PORT}/chat")
-print("[i] SERVER_LINK_STATUS: ON")
-print("[i] SERVER_NAME: |NWS_959 SGO|")
-print("[i] LOCAL_INTRANET: ON")
-print("[i] TYPE_LINK: INTRANET (HTTPS/SSL)")
-print("=" * 59)
-print(' ')
-print("=" * 59)
-print("          [#] \\|Свойства NWS_959 GO сервера:|/")
-print("_" * 59)
-print(f"[/] IP-АДРЕС СЕРВЕРА: {local_ip}")
-print(f"[/] ПОРТ СЕРВЕРА:               {PORT}")
-print("[i] СТАТИЧНЫЙ IP-АДРЕС СЕРВЕРА: 127.0.0.1 ")
-print(f"[_] ССЫЛКА НА ГЛАВНУЮ СТРАНИЦУ: https://localhost:{PORT}/chat")
-print(f"[_] ССЫЛКА НА ДИСК СЕРВЕРА:  https://localhost:{PORT}/storage")
-print(f"[_] ССЫЛКА НА ЧАТ СЕРВЕРА:  https://localhost:{PORT}/chat_inter")
-print(f"[_] ССЫЛКА НА МЕНЮ СЕРВЕРА:   https://localhost:{PORT}/menu")
-print("_" * 59)
-print(f"[?] |ПАРАМЕТРЫ СЕРВЕРА В СЕТИ: IP={local_ip}, PORT={PORT}|")
-print("=" * 59)
+print("               HENCORE OS Portable: ")
+print(f"[1] Локальный адрес: https://localhost:{PORT}/index.html")
+print(f"[2] Публичный адрес: https://{local_ip}:{PORT}/index.html")
 print(' ')
 
 try:
