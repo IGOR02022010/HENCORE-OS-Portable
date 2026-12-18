@@ -13,11 +13,11 @@ from datetime import datetime
 
 
 PORT = 3646
-LOG_FILE = ".DATA_CHAT.txt"
+LOG_FILE = "[SYSTEM]/.DATA_CHAT.txt"
 ANDROID_ROOT = os.path.abspath(os.path.dirname(__file__)) if __file__ else os.getcwd()
 
-CERT_FILE = "cert.pem"
-KEY_FILE = "key.pem"
+CERT_FILE = "[SYSTEM]/cert.pem"
+KEY_FILE = "[SYSTEM]/key.pem"
 DESKTOP_UI = "index.html"  
 
 def ensure_module(module_name, pip_name=None):
