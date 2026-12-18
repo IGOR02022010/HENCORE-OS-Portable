@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<link rel="stylesheet" href="ScroBaApp.css">
+<meta charset="UTF-8">
+<title>PNG2SVG</title>
+<style>
+  body{font-family:arial,system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:24px}
+  h1{font-size:20px;margin:0 0 16px}
+  h1{color: rgba(255, 102, 0, 0.7); margin-bottom: 24px}
+  .row{display:flex;gap:24px;flex-wrap:wrap}
+  .panel{flex:1;min-width:280px}
+  .drop{border:2px dashed #444; color: rgba(255, 255, 255, 0.4);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:.2s}
+  .drop:hover{border-color:rgb(255,102,0)}
+  canvas,svg{max-width:100%;background:#1a1a1a;border-radius:8px;display:block;margin-top:12px}
+  label{display:block;margin:12px 0 4px;font-size:13px;color:#aaa}
+  input[type=range]{width:100%}
+  button{background:rgb(255,102,0);color:#001;border:0;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer;margin-top:12px}
+  button:disabled{opacity:.3;cursor:default}
+  .stat{font-size:12px;color:#888;margin-top:8px}
+</style>
+</head>
+<body>
+
+
+
+<div class="row">
+  <div style=" width: 100%; padding: 24px; margin-bottom: 7px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(41,41,41,0.2); border-radius: 10px; border-left: 2px solid rgb(255, 102, 0);">
+  <div class="panel">
+    <h1>Загрузка и настройка конвертации:</h1>
+    <div class="drop" id="drop">
+      Нажми для выбора изображения или просто кинь на меня файл
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+
+    <label>Макс. разрешение при обработке: <span id="resVal">256</span> px</label>
+    <input type="range" id="res" min="32" max="1234" step="32" value="256">
+
+    <label>Допуск объединения цветов: <span id="tolVal">0</span></label>
+    <input type="range" id="tol" min="0" max="60" step="1" value="0">
+
+    <label style="display:none">Минимальный размер блока (px): <span style="display:none" id="minVal">1</span></label>
+    <input type="range" style="display:none" id="min" min="1" max="8" step="1" value="1">
+
+    <button id="go" disabled>Сконвертировать в SVG</button>
+    <div class="stat" id="stat"></div>
+  </div>
+  </div>
+  <div style="width: 100%; padding: 24px; margin-bottom: 7px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(41,41,41,0.2); border-radius: 10px; border-left: 2px solid rgb(255, 102, 0);">
+  <div class="panel">
+    <h1>Предпросмотр и скачивание результата:</h1>
+    <canvas id="prev"></canvas>
+    <div id="svgBox"></div>
+    <button id="dl" disabled>Скачать готовый SVG</button>
+  </div>
+      </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const drop = $('drop'), fileInput = $('file'), canvas = $('prev');
+const ctx = canvas.getContext('2d');
+let img = null, lastSvg = '';
+
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.style.borderColor = '#0af'; };
+drop.ondragleave = () => drop.style.borderColor = '#444';
+drop.ondrop = e => {
+  e.preventDefault(); drop.style.borderColor = '#444';
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+};
+fileInput.onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+
+['res','tol','min'].forEach(id => {
+  $(id).oninput = () => {
+    $('resVal').textContent = $('res').value;
+    $('tolVal').textContent = $('tol').value;
+    $('minVal').textContent = $('min').value;
+  };
+});
+
+function loadFile(f) {
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      img = im;
+      $('go').disabled = false;
+      $('dl').disabled = true;
+      drawPreview();
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function drawPreview() {
+  if (!img) return;
+  const max = +$('res').value;
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+}
+
+$('res').addEventListener('change', drawPreview);
+
+$('go').onclick = () => {
+  if (!img) return;
+  drawPreview();
+  const w = canvas.width, h = canvas.height;
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const tol = +$('tol').value;
+  const minSize = +$('min').value;
+
+  // 1) квантование цветов с допуском
+  const q = new Int32Array(w * h);
+  const palette = [];
+  const map = new Map();
+
+  for (let i = 0; i < w * h; i++) {
+    const r = data[i*4], g = data[i*4+1], b = data[i*4+2], a = data[i*4+3];
+    if (a < 128) { q[i] = -1; continue; } // прозрачный
+    let key;
+    if (tol === 0) {
+      key = (r<<16)|(g<<8)|b;
+    } else {
+      // округляем к ближайшему цвету из уже собранной палитры в пределах допуска
+      let found = -1;
+      for (let k = 0; k < palette.length; k++) {
+        const p = palette[k];
+        if (Math.abs(p[0]-r) <= tol && Math.abs(p[1]-g) <= tol && Math.abs(p[2]-b) <= tol) {
+          found = k; break;
+        }
+      }
+      if (found >= 0) key = found;
+      else {
+        palette.push([r,g,b]);
+        key = palette.length - 1;
+      }
+    }
+    if (map.has(key)) q[i] = map.get(key);
+    else {
+      const idx = map.size;
+      map.set(key, idx);
+      q[i] = idx;
+    }
+  }
+
+  const colors = [];
+  for (const [key] of map) {
+    if (tol === 0) {
+      colors.push([(key>>16)&255, (key>>8)&255, key&255]);
+    } else {
+      colors.push(palette[key]);
+    }
+  }
+
+  // 2) жадное объединение в прямоугольники одного цвета
+  const used = new Uint8Array(w * h);
+  const rects = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (used[i] || q[i] < 0) continue;
+      const c = q[i];
+      // растягиваем вправо
+      let rw = 1;
+      while (x + rw < w && !used[y*w + x + rw] && q[y*w + x + rw] === c) rw++;
+      // растягиваем вниз, пока вся строка совпадает
+      let rh = 1;
+      outer: while (y + rh < h) {
+        for (let k = 0; k < rw; k++) {
+          const j = (y + rh) * w + x + k;
+          if (used[j] || q[j] !== c) break outer;
+        }
+        rh++;
+      }
+      for (let dy = 0; dy < rh; dy++)
+        for (let dx = 0; dx < rw; dx++)
+          used[(y+dy)*w + x + dx] = 1;
+
+      if (rw >= minSize && rh >= minSize) {
+        rects.push({ x, y, w: rw, h: rh, c });
+      } else {
+        // слишком мелкий — вернём как 1px, чтобы не терять
+        rects.push({ x, y, w: rw, h: rh, c });
+      }
+    }
+  }
+
+  // 3) сборка SVG: группируем по цвету, склеиваем полосы в path
+  const byColor = new Map();
+  for (const r of rects) {
+    if (!byColor.has(r.c)) byColor.set(r.c, []);
+    byColor.get(r.c).push(r);
+  }
+
+  let paths = '';
+  for (const [c, list] of byColor) {
+    const [r, g, b] = colors[c];
+    // горизонтальное слияние: склеиваем соседние прямоугольники одной высоты
+    const rows = new Map(); // y|h -> список x
+    for (const rc of list) {
+      const key = rc.y + '|' + rc.h;
+      if (!rows.has(key)) rows.set(key, []);
+      rows.get(key).push(rc);
+    }
+    let d = '';
+    for (const [key, arr] of rows) {
+      const [y, h] = key.split('|').map(Number);
+      arr.sort((a, b) => a.x - b.x);
+      let start = arr[0].x, end = arr[0].x + arr[0].w;
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i].x <= end) {
+          end = Math.max(end, arr[i].x + arr[i].w);
+        } else {
+          d += `M${start} ${y}h${end-start}v${h}h-${end-start}z`;
+          start = arr[i].x; end = arr[i].x + arr[i].w;
+        }
+      }
+      d += `M${start} ${y}h${end-start}v${h}h-${end-start}z`;
+    }
+    const hex = '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+    paths += `<path fill="${hex}" d="${d}"/>`;
+  }
+
+  lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${paths}</svg>`;
+
+  $('svgBox').innerHTML = lastSvg;
+  $('dl').disabled = false;
+  $('stat').textContent = `Размер: ${w}×${h}, цветов: ${colors.length}, прямоугольников: ${rects.length}, вес SVG: ${(lastSvg.length/1024).toFixed(1)} КБ`;
+};
+
+$('dl').onclick = () => {
+  const blob = new Blob([lastSvg], {type: 'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'converted.svg';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>

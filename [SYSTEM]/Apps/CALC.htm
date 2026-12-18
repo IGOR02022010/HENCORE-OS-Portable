@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Segoe MDL2 Assets", Tahoma, sans-serif;
+    background: #161616;
+    color: #f0f0f0;
+    overflow: hidden;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; max-width: 760px; margin: 0 auto; background: #121212; }
+
+  /* ------- Верхняя панель ------- */
+  #titlebar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 8px; flex-shrink: 0;background: #121212;
+  }
+  #titlebar .icon-btn { width: 40px; height: 36px; }
+  #modeLabel { font-size: 15px; font-weight: 600; padding: 4px 8px; border-radius: 3px; cursor: default; }
+  #titlebar .spacer { flex: 1; }
+
+  button {
+    font-family: inherit; border: none; background: transparent;
+    cursor: pointer; color: inherit; outline: none;
+  }
+  button:active { background: rgba(0,0,0,.12); }
+  .icon-btn { border-radius: 4px; font-size: 16px; color: #333; }
+  .icon-btn:hover { background: rgba(0,0,0,.08); }
+
+  /* ------- Дисплей ------- */
+  #display {
+    padding: 0 16px 8px; text-align: right; flex-shrink: 0; min-height: 96px;
+    display: flex; flex-direction: column; justify-content: flex-end; background: #121212;
+  }
+  #expression {
+    font-size: 14px; color: #fff; min-height: 20px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  #result {
+    font-size: 46px; font-weight: 600; line-height: 1.15;background: #121212;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  #result.error { color: #c42b1c; font-size: 24px; }
+  #memBadge { visibility: hidden; font-size: 12px; font-weight: 600; color: #555; text-align: left; }
+
+  /* ------- Кнопки памяти ------- */
+  #memRow {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px;
+    padding: 0 4px; flex-shrink: 0;
+  }
+  #memRow button { height: 34px; font-size: 13px; border-radius: 3px; color: #f0f0f0; }
+  #memRow button:disabled { color: #a0a0a0; cursor: default; background: transparent; }
+
+  /* ------- Основная сетка ------- */
+  #pad {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 1fr; gap: 2px; padding: 4px;
+    flex: 1; min-height: 0; padding-bottom: 8px;background: #121212;
+  }
+  #pad button {
+    font-size: 22px; border-radius: 4px; background: #212121;
+    color: #d8d8d8; transition: background .05s;
+  }
+  #pad button:hover { background: #323232; }
+  #pad button:active { background: #323232; }
+  #pad button.small-fn { font-size: 16px; color: #f0f0f0; }
+  #pad button.fn { background: #161616; color: #d8d8d8; font-size: 24px; }
+  #pad button.op { background: #121212; font-size: 26px; }
+  #pad button.eq {
+    background: #424242; color: #fff;
+  }
+  #pad button.eq:hover { background: #343434; }
+  #pad button.eq:active { background: #343434; }
+  #pad button.active-op { background: #232323; }
+
+  /* ------- Боковая панель (журнал / память) ------- */
+  #side {
+    width: 300px; background: #121212; border-left: 1px solid #d0d0d0;
+    display: none; flex-direction: column; flex-shrink: 0;
+  }
+  #app.side-open #side { display: flex; }
+  #side .side-head {
+    display: flex; align-items: center; padding: 4px 8px; gap: 4px; flex-shrink: 0;
+  }
+  #side .side-title { flex: 1; font-size: 14px; font-weight: 600; padding: 6px 8px; border-radius: 3px; }
+  #side .side-body { flex: 1; overflow-y: auto; padding: 4px 8px; }
+  .h-item {
+    padding: 8px 10px; border-radius: 4px; cursor: pointer; margin-bottom: 2px;
+  }
+  .h-item:hover { background: #e0e0e0; }
+  .h-item .h-expr { font-size: 12px; color: #666; }
+  .h-item .h-val { font-size: 20px; font-weight: 600; text-align: right; }
+  .m-item {
+    padding: 8px 10px; border-radius: 4px; margin-bottom: 2px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .m-item:hover { background: #545454; }
+  .m-item .m-val { font-size: 18px; font-weight: 600; cursor: pointer; }
+  .m-item .m-del { font-size: 12px; color: #555; padding: 4px 8px; border-radius: 3px; }
+  .m-item .m-del:hover { background: #c8c8c8; }
+  .empty-note { color: #777; text-align: center; margin-top: 24px; font-size: 13px; }
+
+  @media (max-width: 620px) {
+    #side { position: absolute; right: 0; top: 44px; bottom: 0; z-index: 10; box-shadow: -4px 0 12px rgba(0,0,0,.2); }
+    #result { font-size: 34px; }
+    #pad button { font-size: 18px; }
+    #pad button.op { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="titlebar">
+
+  </div>
+
+  <div id="display">
+    <div id="memBadge">M</div>
+    <div id="expression">&nbsp;</div>
+    <div id="result">0</div>
+  </div>
+
+  <div id="memRow">
+<br>
+  </div>
+
+  <div id="pad">
+    <button class="small-fn" data-act="percent">%</button>
+    <button class="small-fn" data-act="CE">CE</button>
+    <button class="small-fn" data-act="C">C</button>
+    <button class="small-fn" data-act="back">&#9003;</button>
+
+    <button class="small-fn" data-act="inv"><sup>1</sup>&frasl;<sub>x</sub></button>
+    <button class="small-fn" data-act="sqr"><i>x&sup2;</i></button>
+    <button class="small-fn" data-act="sqrt">&#178;&#8730;x</button>
+    <button class="op" data-act="op" data-op="&divide;">&divide;</button>
+
+    <button data-act="digit" data-digit="7">7</button>
+    <button data-act="digit" data-digit="8">8</button>
+    <button data-act="digit" data-digit="9">9</button>
+    <button class="op" data-act="op" data-op="&times;">&times;</button>
+
+    <button data-act="digit" data-digit="4">4</button>
+    <button data-act="digit" data-digit="5">5</button>
+    <button data-act="digit" data-digit="6">6</button>
+    <button class="op" data-act="op" data-op="&minus;">&minus;</button>
+
+    <button data-act="digit" data-digit="1">1</button>
+    <button data-act="digit" data-digit="2">2</button>
+    <button data-act="digit" data-digit="3">3</button>
+    <button class="op" data-act="op" data-op="+">+</button>
+
+    <button class="fn" data-act="sign">&plusmn;</button>
+    <button data-act="digit" data-digit="0">0</button>
+    <button data-act="dec">,</button>
+    <button class="eq" data-act="eq">=</button>
+  </div>
+</div>
+
+<div id="side">
+  <div class="side-head">
+    <span class="side-title">Журнал</span>
+    <button class="icon-btn" id="clearHistBtn" title="Очистить журнал">&#128465;</button>
+    <button class="icon-btn" id="closeSideBtn" title="Закрыть">&#10005;</button>
+  </div>
+  <div class="side-body" id="sideBody">
+    <div class="empty-note">Здесь пока ничего нет</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var resultEl = document.getElementById('result');
+  var exprEl = document.getElementById('expression');
+  var memBadge = document.getElementById('memBadge');
+  var memButtons = document.querySelectorAll('#memRow button');
+  var pad = document.getElementById('pad');
+  var app = document.getElementById('app');
+  var side = document.getElementById('side');
+  var sideBody = document.getElementById('sideBody');
+  var sideTitle = document.querySelector('#side .side-title');
+
+  var MODE_HISTORY = 'history', MODE_MEMORY = 'memory';
+  var sideMode = MODE_HISTORY;
+
+  var current = '0';        // текущий набираемый операнд
+  var prev = null;          // накопленный операнд
+  var op = null;            // текущая операция: ÷ × − +
+  var waiting = true;       // ждём ввод нового операнда
+  var lastOperand = null;   // для повторного "="
+  var lastOp = null;
+  var exprStr = '';         // строка выражения над результатом
+  var memory = null;        // значение памяти
+  var memoryList = [];      // список ячеек памяти
+  var history = [];
+  var error = false;
+  var justEvaluated = false;
+
+  /* ---------- утилиты ---------- */
+
+  function toNum(s) {
+    var n = Number(String(s).replace(',', '.'));
+    return isFinite(n) ? n : 0;
+  }
+
+  function fmt(n) {
+    if (n === null || n === undefined || !isFinite(n)) return 'Ошибка';
+    var s;
+    var abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e16 || abs < 1e-10)) {
+      s = n.toExponential(9).replace(/e([+-])(\d+)/, 'e$1$2');
+      // убираем лишние нули в мантиссе
+      var parts = s.split('e');
+      parts[0] = String(parseFloat(parts[0]));
+      s = parts[0] + 'e' + parts[1];
+    } else {
+      s = String(parseFloat(n.toPrecision(15)));
+    }
+    return s.replace('.', ',').replace('-', '\u2212');
+  }
+
+  function fromFmt(s) {
+    return String(s).replace('\u2212', '-').replace(',', '.');
+  }
+
+  function applyCalc(a, b, o) {
+    switch (o) {
+      case '\u00F7': return b === 0 ? null : a / b;
+      case '\u00D7': return a * b;
+      case '\u2212': return a - b;
+      case '+': return a + b;
+    }
+    return null;
+  }
+
+  function setError() {
+    error = true;
+    exprStr = '';
+    current = 'Деление на ноль невозможно';
+    resultEl.classList.add('error');
+    update();
+  }
+
+  function clearError() {
+    if (!error) return;
+    error = false;
+    resultEl.classList.remove('error');
+  }
+
+  function update() {
+    resultEl.textContent = current;
+    exprEl.innerHTML = exprStr ? exprStr + '&nbsp;' : '&nbsp;';
+    renderMemoryState();
+  }
+
+  /* ---------- ввод ---------- */
+
+  function inputDigit(d) {
+    if (error) return;
+    if (waiting || justEvaluated) {
+      current = d;
+      waiting = false;
+      justEvaluated = false;
+    } else {
+      var digitsOnly = current.replace(/[^0-9]/g, '');
+      if (digitsOnly.length < 16) {
+        current = (current === '0') ? d : current + d;
+      }
+    }
+    update();
+  }
+
+  function inputDecimal() {
+    if (error) return;
+    if (waiting || justEvaluated) {
+      current = '0,';
+      waiting = false;
+      justEvaluated = false;
+    } else if (current.indexOf(',') === -1) {
+      current += ',';
+    }
+    update();
+  }
+
+  function setOperator(o) {
+    if (error) return;
+    var c = toNum(current);
+    if (op !== null && !waiting) {
+      var r = applyCalc(prev, c, op);
+      if (r === null) return setError();
+      prev = r;
+      current = fmt(r);
+    } else if (op === null) {
+      prev = c;
+    }
+    op = o;
+    waiting = true;
+    justEvaluated = false;
+    exprStr = fmt(prev) + ' ' + op;
+    highlightOp(o);
+    update();
+  }
+
+  function highlightOp(o) {
+    var btns = pad.querySelectorAll('button.op');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active-op', btns[i].getAttribute('data-op') === o);
+    }
+  }
+
+  function equals() {
+    if (error) return;
+    var c = toNum(current);
+    var r, expr;
+
+    if (op !== null) {
+      r = applyCalc(prev, c, op);
+      lastOperand = c;
+      lastOp = op;
+      expr = fmt(prev) + ' ' + op + ' ' + fmt(c) + ' =';
+      op = null;
+      highlightOp(null);
+    } else if (lastOp !== null) {
+      r = applyCalc(c, lastOperand, lastOp);
+      expr = fmt(c) + ' ' + lastOp + ' ' + fmt(lastOperand) + ' =';
+    } else {
+      exprStr = fmt(c) + ' =';
+      justEvaluated = true;
+      update();
+      return;
+    }
+
+    if (r === null) return setError();
+
+    exprStr = expr;
+    current = fmt(r);
+    prev = r;
+    waiting = true;
+    justEvaluated = true;
+    addHistory(expr, current);
+    update();
+  }
+
+  function clearAll() { // C
+    error = false;
+    resultEl.classList.remove('error');
+    current = '0';
+    prev = null;
+    op = null;
+    waiting = true;
+    lastOp = null;
+    lastOperand = null;
+    exprStr = '';
+    justEvaluated = false;
+    highlightOp(null);
+    update();
+  }
+
+  function clearEntry() { // CE
+    if (error) return clearAll();
+    current = '0';
+    waiting = true;
+    justEvaluated = false;
+    update();
+  }
+
+  function backspace() {
+    if (error) return clearAll();
+    if (justEvaluated || waiting) {
+      current = '0';
+      waiting = true;
+      justEvaluated = false;
+      update();
+      return;
+    }
+    if (current.length > 1 && current !== '0') {
+      current = current.slice(0, -1);
+      if (current === '' || current === '\u2212' || current === '-') current = '0';
+    } else {
+      current = '0';
+      waiting = true;
+    }
+    update();
+  }
+
+  function toggleSign() {
+    if (error) return;
+    if (current === '0') return;
+    current = current.charAt(0) === '\u2212' ? current.slice(1) : '\u2212' + current;
+    update();
+  }
+
+  function unary(kind) {
+    if (error) return;
+    var c = toNum(current);
+    var r, label;
+
+    if (kind === 'inv') {
+      if (c === 0) return setError();
+      r = 1 / c;
+      label = '1/(' + fmt(c) + ')';
+    } else if (kind === 'sqr') {
+      r = c * c;
+      label = 'sqr(' + fmt(c) + ')';
+    } else if (kind === 'sqrt') {
+      if (c < 0) return setError();
+      r = Math.sqrt(c);
+      label = '\u221A(' + fmt(c) + ')';
+    }
+
+    exprStr = label + ' =';
+    current = fmt(r);
+    prev = r;
+    waiting = true;
+    justEvaluated = true;
+    op = null;
+    highlightOp(null);
+    update();
+  }
+
+  function percent() {
+    if (error) return;
+    var c = toNum(current);
+    var r;
+    if (op !== null && prev !== null) {
+      r = prev * c / 100;
+      exprStr = fmt(prev) + ' ' + op + ' ' + fmt(r);
+    } else {
+      r = c / 100;
+    }
+    current = fmt(r);
+    waiting = false;
+    update();
+  }
+
+  /* ---------- память ---------- */
+
+  function memCurrent() { return toNum(current); }
+
+  function memAction(action) {
+    if (error) return;
+    switch (action) {
+      case 'MC':
+        memory = null;
+        memoryList = [];
+        break;
+      case 'MR':
+        if (memory !== null) {
+          current = fmt(memory);
+          waiting = true;
+          justEvaluated = true;
+        }
+        break;
+      case 'M+':
+        memory = (memory === null ? 0 : memory) + memCurrent();
+        if (memoryList.length) memoryList[0] = memory; else memoryList.unshift(memory);
+        break;
+      case 'M-':
+        memory = (memory === null ? 0 : memory) - memCurrent();
+        if (memoryList.length) memoryList[0] = memory; else memoryList.unshift(memory);
+        break;
+      case 'MS':
+        memory = memCurrent();
+        memoryList.unshift(memory);
+        break;
+      case 'MToggle':
+        sideMode = (sideMode === MODE_MEMORY) ? MODE_HISTORY : MODE_MEMORY;
+        openSide();
+        break;
+    }
+    renderMemoryState();
+    renderSide();
+  }
+
+  function renderMemoryState() {
+    var has = memory !== null;
+    for (var i = 0; i < memButtons.length; i++) {
+      memButtons[i].disabled = !has;
+    }
+    memBadge.style.visibility = has ? 'visible' : 'hidden';
+  }
+
+  /* ---------- журнал ---------- */
+
+  function addHistory(expr, value) {
+    history.unshift({ expr: expr, value: value });
+    if (history.length > 50) history.pop();
+  }
+
+  /* ---------- боковая панель ---------- */
+
+  function openSide() {
+    app.classList.add('side-open');
+    renderSide();
+  }
+  function closeSide() {
+    app.classList.remove('side-open');
+  }
+
+  function renderSide() {
+    if (sideMode === MODE_HISTORY) {
+      sideTitle.textContent = 'Журнал';
+      if (!history.length) {
+        sideBody.innerHTML = '<div class="empty-note">Здесь пока ничего нет</div>';
+      } else {
+        var html = '';
+        for (var i = 0; i < history.length; i++) {
+          html += '<div class="h-item" data-idx="' + i + '">' +
+                  '<div class="h-expr">' + history[i].expr + '</div>' +
+                  '<div class="h-val">' + history[i].value + '</div></div>';
+        }
+        sideBody.innerHTML = html;
+      }
+    } else {
+      sideTitle.textContent = 'Память';
+      if (!memoryList.length) {
+        sideBody.innerHTML = '<div class="empty-note">В памяти ничего не сохранено</div>';
+      } else {
+        var h2 = '';
+        for (var j = 0; j < memoryList.length; j++) {
+          h2 += '<div class="m-item" data-midx="' + j + '">' +
+                '<span class="m-val">' + fmt(memoryList[j]) + '</span>' +
+                '<button class="m-del" data-mdel="' + j + '" title="Удалить">&#128465;</button></div>';
+        }
+        sideBody.innerHTML = h2;
+      }
+    }
+  }
+
+  sideBody.addEventListener('click', function (e) {
+    var hi = e.target.closest('.h-item');
+    if (hi) {
+      var idx = +hi.getAttribute('data-idx');
+      current = history[idx].value;
+      waiting = true;
+      justEvaluated = true;
+      op = null;
+      prev = null;
+      exprStr = '';
+      highlightOp(null);
+      update();
+      return;
+    }
+    var mi = e.target.closest('.m-item');
+    if (mi) {
+      var j = +mi.getAttribute('data-midx');
+      current = fmt(memoryList[j]);
+      waiting = true;
+      justEvaluated = true;
+      return update();
+    }
+    var del = e.target.closest('.m-del');
+    if (del) {
+      var k = +del.getAttribute('data-mdel');
+      memoryList.splice(k, 1);
+      memory = memoryList.length ? memoryList[0] : null;
+      renderMemoryState();
+      renderSide();
+    }
+  });
+
+  /* ---------- обработчики кнопок ---------- */
+
+  pad.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    if (act === 'digit') inputDigit(btn.getAttribute('data-digit'));
+    else if (act === 'dec') inputDecimal();
+    else if (act === 'op') setOperator(btn.getAttribute('data-op'));
+    else if (act === 'eq') equals();
+    else if (act === 'C') clearAll();
+    else if (act === 'CE') clearEntry();
+    else if (act === 'back') backspace();
+    else if (act === 'sign') toggleSign();
+    else if (act === 'percent') percent();
+    else if (act === 'inv') unary('inv');
+    else if (act === 'sqr') unary('sqr');
+    else if (act === 'sqrt') unary('sqrt');
+  });
+
+  document.getElementById('memRow').addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn || btn.disabled) return;
+    memAction(btn.getAttribute('data-mem'));
+  });
+
+  document.getElementById('sideBtn').addEventListener('click', function () {
+    sideMode = MODE_HISTORY;
+    if (app.classList.contains('side-open') && sideTitle.textContent === 'Журнал') {
+      closeSide();
+    } else {
+      openSide();
+    }
+  });
+  document.getElementById('closeSideBtn').addEventListener('click', closeSide);
+  document.getElementById('clearHistBtn').addEventListener('click', function () {
+    if (sideMode === MODE_HISTORY) history = [];
+    else memoryList = [];
+    renderSide();
+  });
+  document.getElementById('menuBtn').addEventListener('click', function () {
+    sideMode = MODE_MEMORY;
+    if (app.classList.contains('side-open') && sideTitle.textContent === 'Память') {
+      closeSide();
+    } else {
+      openSide();
+    }
+  });
+
+  /* ---------- клавиатура ---------- */
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    var k = e.key;
+
+    if (k >= '0' && k <= '9') { inputDigit(k); e.preventDefault(); return; }
+    if (k === ',' || k === '.') { inputDecimal(); e.preventDefault(); return; }
+    if (k === '+') { setOperator('+'); e.preventDefault(); return; }
+    if (k === '-') { setOperator('\u2212'); e.preventDefault(); return; }
+    if (k === '*') { setOperator('\u00D7'); e.preventDefault(); return; }
+    if (k === '/') { setOperator('\u00F7'); e.preventDefault(); return; }
+    if (k === 'Enter' || k === '=') { equals(); e.preventDefault(); return; }
+    if (k === 'Backspace') { backspace(); e.preventDefault(); return; }
+    if (k === 'Escape') { clearAll(); e.preventDefault(); return; }
+    if (k === 'Delete') { clearEntry(); e.preventDefault(); return; }
+    if (k === '%') { percent(); e.preventDefault(); return; }
+    if (k === 'r' || k === 'R' || k === 'к' || k === 'К') { unary('inv'); e.preventDefault(); return; }
+    if (k === 'q' || k === 'Q' || k === 'й' || k === 'Й') { unary('sqr'); e.preventDefault(); return; }
+    if (k === '@') { unary('sqrt'); e.preventDefault(); return; }
+    if (k === 'F9') { toggleSign(); e.preventDefault(); return; }
+    if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь') { memAction('MS'); return; }
+    if (k === 'p' || k === 'P' || k === 'з' || k === 'З') { memAction('M+'); return; }
+    if (k === 'l' || k === 'L' || k === 'д' || k === 'Д') { memAction('MR'); return; }
+    if (k === 'u' || k === 'U' || k === 'г' || k === 'Г') { memAction('MC'); return; }
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
