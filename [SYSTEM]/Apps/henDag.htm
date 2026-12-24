@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEN-DAG</title>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    color: #eee;
+    font-family: Consolas, monospace;
+  }
+
+  .game {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.82);
+    text-align: center;
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .box {
+    width: min(100%, 620px);
+    max-height: 100%;
+    overflow: auto;
+    padding: 22px;
+    border: 3px solid #a74632;
+    background: #1a1210;
+    box-shadow: 0 0 35px #000;
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    color: #ff7355;
+    font-size: clamp(28px, 6vw, 46px);
+    letter-spacing: 4px;
+    text-shadow: 3px 3px #53170e;
+  }
+
+  p {
+    line-height: 1.5;
+  }
+
+  .help {
+    color: #b8aaa3;
+    font-size: 13px;
+  }
+
+  .help strong {
+    color: #fff;
+  }
+
+  button {
+    padding: 11px 20px;
+    border: 2px solid #ff8367;
+    background: #8f2d1d;
+    color: #fff;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #bb3d28;
+  }
+</style>
+</head>
+
+<body>
+<div class="game">
+  <canvas id="screen" width="320" height="180"></canvas>
+
+  <div class="overlay" id="overlay">
+    <div class="box">
+      <h1 id="overlayTitle">HEN-DAG</h1>
+
+      <p id="overlayText">
+        Уничтожьте демонов, собирайте цветные ключи и ищите секреты.
+        Цветные двери открываются соответствующими ключами.
+      </p>
+
+      <button id="startButton">НАЧАТЬ ИГРУ</button>
+
+      <p class="help">
+        <strong>WASD</strong> — движение,
+        <strong>мышь / стрелки</strong> — поворот<br>
+        <strong>ЛКМ / пробел</strong> — огонь,
+        <strong>E</strong> — дверь или подозрительная стена<br>
+        <strong>1–4 / колесо</strong> — оружие,
+        <strong>Shift</strong> — бег<br>
+        <strong>M</strong> — карта,
+        <strong>R</strong> — перезапуск,
+        <strong>Esc</strong> — освободить курсор
+      </p>
+
+      <p class="help">
+        Для поворота мышью разрешите захват указателя.
+        Если он недоступен, используйте стрелки и пробел.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+(() => {
+  const canvas = document.getElementById("screen");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayText = document.getElementById("overlayText");
+  const startButton = document.getElementById("startButton");
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const HUD_H = 22;
+
+  const MAP_W = 44;
+  const MAP_H = 30;
+
+  const FOV = Math.PI / 3;
+  const PROJECTION = (W / 2) / Math.tan(FOV / 2);
+  const STRIP = 2;
+  const COLUMNS = Math.ceil(W / STRIP);
+  const MAX_DEPTH = 55;
+
+  ctx.imageSmoothingEnabled = false;
+
+  /*
+    0 — проход
+    1 — коричневая стена
+    2 — серая стена
+    3 — дверь
+    4 — секретная стена
+  */
+  const map = Array.from({ length: MAP_H }, (_, y) =>
+    Array.from({ length: MAP_W }, (_, x) =>
+      x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1
+        ? 1
+        : 0
+    )
+  );
+
+  function wallLine(x1, y1, x2, y2, type = 1) {
+    if (x1 === x2) {
+      for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+        map[y][x1] = type;
+      }
+    } else if (y1 === y2) {
+      for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+        map[y1][x] = type;
+      }
+    }
+  }
+
+  // Перегородки большой арены.
+  wallLine(8, 2, 8, 8, 2);
+  wallLine(14, 2, 20, 2, 1);
+  wallLine(25, 2, 25, 8, 2);
+  wallLine(32, 2, 39, 2, 1);
+
+  wallLine(2, 10, 9, 10, 1);
+  wallLine(12, 9, 18, 9, 2);
+  wallLine(21, 10, 28, 10, 1);
+  wallLine(31, 9, 41, 9, 2);
+
+  wallLine(9, 13, 9, 20, 1);
+  wallLine(14, 13, 20, 13, 2);
+  wallLine(24, 13, 24, 20, 1);
+  wallLine(29, 13, 35, 13, 2);
+  wallLine(38, 12, 38, 19, 1);
+
+  wallLine(2, 23, 10, 23, 2);
+  wallLine(14, 21, 14, 27, 1);
+  wallLine(19, 23, 26, 23, 2);
+  wallLine(30, 21, 30, 27, 1);
+  wallLine(34, 23, 41, 23, 2);
+
+  // Секретная комната в правом верхнем углу.
+  wallLine(35, 3, 41, 3, 2);
+  wallLine(35, 3, 35, 7, 2);
+  wallLine(41, 3, 41, 7, 2);
+  wallLine(35, 7, 41, 7, 2);
+  map[7][38] = 4;
+
+  const doors = [];
+  const doorLookup = new Map();
+
+  function addDoor(x, y, key = null) {
+    map[y][x] = 3;
+
+    const door = {
+      x,
+      y,
+      key,
+      open: false,
+      wait: 0
+    };
+
+    doors.push(door);
+    doorLookup.set(`${x},${y}`, door);
+  }
+
+  addDoor(8, 5);
+  addDoor(25, 5, "blue");
+  addDoor(5, 10);
+  addDoor(24, 10, "red");
+  addDoor(35, 9);
+  addDoor(9, 16);
+  addDoor(24, 17);
+  addDoor(38, 16, "yellow");
+  addDoor(6, 23);
+  addDoor(22, 23);
+  addDoor(30, 25);
+  addDoor(37, 23);
+
+  function doorAt(x, y) {
+    return doorLookup.get(`${x},${y}`) || null;
+  }
+
+  const keyInfo = {
+    blue: {
+      name: "СИНИЙ",
+      color: "#46a9ff"
+    },
+    red: {
+      name: "КРАСНЫЙ",
+      color: "#ff554b"
+    },
+    yellow: {
+      name: "ЖЁЛТЫЙ",
+      color: "#ffe15a"
+    }
+  };
+
+  const weapons = [
+    {
+      name: "ПИСТОЛЕТ",
+      ammo: "bullets",
+      delay: 0.28,
+      damage: 25,
+      pellets: 1,
+      spread: 0.01,
+      range: 25,
+      automatic: false
+    },
+    {
+      name: "ДРОБОВИК",
+      ammo: "shells",
+      delay: 0.72,
+      damage: 13,
+      pellets: 7,
+      spread: 0.09,
+      range: 14,
+      automatic: false
+    },
+    {
+      name: "ПУЛЕМЁТ",
+      ammo: "bullets",
+      delay: 0.11,
+      damage: 18,
+      pellets: 1,
+      spread: 0.035,
+      range: 23,
+      automatic: true
+    },
+    {
+      name: "ПЛАЗМА",
+      ammo: "cells",
+      delay: 0.16,
+      damage: 30,
+      pellets: 1,
+      spread: 0.02,
+      range: 26,
+      automatic: true
+    }
+  ];
+
+  const enemyTypes = {
+    imp: {
+      health: 70,
+      speed: 0.85,
+      damage: 10,
+      delay: 1.4,
+      range: 9,
+      preferred: 3.5,
+      color: "#ad5137",
+      dark: "#54251d",
+      projectile: true
+    },
+    brute: {
+      health: 150,
+      speed: 0.62,
+      damage: 20,
+      delay: 1.0,
+      range: 1.25,
+      preferred: 0.9,
+      color: "#b77868",
+      dark: "#613b36",
+      projectile: false
+    },
+    soldier: {
+      health: 55,
+      speed: 0.76,
+      damage: 8,
+      delay: 1.2,
+      range: 8,
+      preferred: 4.5,
+      color: "#78865c",
+      dark: "#343d2a",
+      projectile: true
+    }
+  };
+
+  let player;
+  let enemies;
+  let pickups;
+  let projectiles;
+  let keysPressed = Object.create(null);
+
+  let running = false;
+  let mouseDown = false;
+  let showMap = true;
+  let secretFound = false;
+
+  let gameTime = 0;
+  let lastTime = 0;
+  let shotCooldown = 0;
+  let muzzleFlash = 0;
+  let damageFlash = 0;
+  let pickupFlash = 0;
+  let weaponKick = 0;
+  let bobTime = 0;
+
+  let message = "";
+  let messageTime = 0;
+
+  const depthBuffer = new Array(COLUMNS).fill(MAX_DEPTH);
+
+  let audioContext = null;
+
+  function makeEnemy(x, y, type) {
+    return {
+      x,
+      y,
+      type,
+      health: enemyTypes[type].health,
+      cooldown: 0.5 + Math.random(),
+      hurt: 0,
+      attackAnim: 0,
+      walkPhase: Math.random() * 10,
+      moving: false,
+      dead: false,
+      deathTime: 0
+    };
+  }
+
+  function makePickup(x, y, type) {
+    return { x, y, type, taken: false };
+  }
+
+  function resetGame() {
+    player = {
+      x: 3.5,
+      y: 3.5,
+      angle: 0.35,
+      health: 100,
+      armor: 25,
+      ammo: {
+        bullets: 120,
+        shells: 28,
+        cells: 70
+      },
+      weapon: 0,
+      kills: 0,
+      keys: {
+        blue: false,
+        red: false,
+        yellow: false
+      }
+    };
+
+    enemies = [
+      makeEnemy(11.5, 4.5, "imp"),
+      makeEnemy(18.5, 5.5, "soldier"),
+      makeEnemy(28.5, 5.5, "imp"),
+      makeEnemy(33.5, 5.5, "soldier"),
+      makeEnemy(5.5, 13.5, "soldier"),
+      makeEnemy(13.5, 11.5, "brute"),
+      makeEnemy(19.5, 11.5, "imp"),
+      makeEnemy(27.5, 12.5, "soldier"),
+      makeEnemy(33.5, 11.5, "imp"),
+      makeEnemy(40.5, 11.5, "soldier"),
+      makeEnemy(5.5, 18.5, "imp"),
+      makeEnemy(12.5, 18.5, "soldier"),
+      makeEnemy(18.5, 17.5, "brute"),
+      makeEnemy(27.5, 18.5, "imp"),
+      makeEnemy(34.5, 18.5, "brute"),
+      makeEnemy(41.5, 18.5, "imp"),
+      makeEnemy(5.5, 26.5, "soldier"),
+      makeEnemy(11.5, 26.5, "imp"),
+      makeEnemy(18.5, 26.5, "soldier"),
+      makeEnemy(25.5, 26.5, "brute"),
+      makeEnemy(34.5, 26.5, "imp"),
+      makeEnemy(40.5, 26.5, "soldier")
+    ];
+
+    pickups = [
+      makePickup(4.5, 6.5, "health"),
+      makePickup(15.5, 5.5, "ammo"),
+      makePickup(29.5, 7.5, "health"),
+      makePickup(4.5, 15.5, "ammo"),
+      makePickup(17.5, 11.5, "armor"),
+      makePickup(27.5, 15.5, "ammo"),
+      makePickup(34.5, 15.5, "health"),
+      makePickup(5.5, 26.5, "health"),
+      makePickup(16.5, 25.5, "ammo"),
+      makePickup(27.5, 26.5, "armor"),
+      makePickup(40.5, 25.5, "ammo"),
+
+      // Ключи расположены вне секретной комнаты.
+      makePickup(12.5, 6.5, "blue"),
+      makePickup(20.5, 17.5, "red"),
+      makePickup(34.5, 20.5, "yellow"),
+
+      // Награда за секрет.
+      makePickup(38.5, 5.5, "mega")
+    ];
+
+    projectiles = [];
+
+    for (const door of doors) {
+      door.open = false;
+      door.wait = 0;
+    }
+
+    map[7][38] = 4;
+    secretFound = false;
+
+    keysPressed = Object.create(null);
+    mouseDown = false;
+
+    gameTime = 0;
+    shotCooldown = 0;
+    muzzleFlash = 0;
+    damageFlash = 0;
+    pickupFlash = 0;
+    weaponKick = 0;
+    bobTime = 0;
+
+    message = "";
+    messageTime = 0;
+  }
+
+  function normalizeAngle(angle) {
+    return Math.atan2(Math.sin(angle), Math.cos(angle));
+  }
+
+  function wallAt(x, y) {
+    const mx = Math.floor(x);
+    const my = Math.floor(y);
+
+    if (mx < 0 || my < 0 || mx >= MAP_W || my >= MAP_H) {
+      return 1;
+    }
+
+    const cell = map[my][mx];
+
+    if (cell === 3) {
+      const door = doorAt(mx, my);
+      return door && door.open ? 0 : 3;
+    }
+
+    return cell;
+  }
+
+  function canOccupy(x, y, radius = 0.2) {
+    return !(
+      wallAt(x - radius, y - radius) ||
+      wallAt(x + radius, y - radius) ||
+      wallAt(x - radius, y + radius) ||
+      wallAt(x + radius, y + radius)
+    );
+  }
+
+  function moveWithCollision(entity, dx, dy, radius = 0.2) {
+    const oldX = entity.x;
+    const oldY = entity.y;
+
+    if (canOccupy(entity.x + dx, entity.y, radius)) {
+      entity.x += dx;
+    }
+
+    if (canOccupy(entity.x, entity.y + dy, radius)) {
+      entity.y += dy;
+    }
+
+    return Math.hypot(entity.x - oldX, entity.y - oldY);
+  }
+
+  function lineClear(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const distance = Math.hypot(dx, dy);
+    const steps = Math.ceil(distance / 0.1);
+
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+
+      if (wallAt(x1 + dx * t, y1 + dy * t)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function initAudio() {
+    try {
+      if (!audioContext) {
+        const AudioClass =
+          window.AudioContext || window.webkitAudioContext;
+
+        if (AudioClass) {
+          audioContext = new AudioClass();
+        }
+      }
+
+      if (audioContext && audioContext.state === "suspended") {
+        audioContext.resume().catch(() => {});
+      }
+    } catch (_) {
+      audioContext = null;
+    }
+  }
+
+  function sound(
+    frequency,
+    duration,
+    type = "square",
+    volume = 0.04,
+    endFrequency = frequency
+  ) {
+    if (!audioContext || audioContext.state !== "running") return;
+
+    try {
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      oscillator.frequency.exponentialRampToValueAtTime(
+        Math.max(20, endFrequency),
+        now + duration
+      );
+
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.start(now);
+      oscillator.stop(now + duration);
+    } catch (_) {
+      // Отсутствие звука не мешает игре.
+    }
+  }
+
+  function showMessage(text, duration = 2) {
+    message = text;
+    messageTime = duration;
+  }
+
+  function selectWeapon(index) {
+    if (!running) return;
+
+    player.weapon =
+      (index + weapons.length) % weapons.length;
+
+    showMessage(weapons[player.weapon].name);
+    sound(300, 0.05, "square", 0.02, 220);
+  }
+
+  function entityInDoor(entity, door, margin = 0.25) {
+    return (
+      entity.x > door.x - margin &&
+      entity.x < door.x + 1 + margin &&
+      entity.y > door.y - margin &&
+      entity.y < door.y + 1 + margin
+    );
+  }
+
+  function doorBlocked(door) {
+    if (entityInDoor(player, door)) return true;
+
+    return enemies.some(enemy =>
+      !enemy.dead && entityInDoor(enemy, door)
+    );
+  }
+
+  function useDoor() {
+    if (!running) return;
+
+    const step = 0.08;
+    const maxDistance = 1.8;
+
+    for (
+      let distance = 0.2;
+      distance <= maxDistance;
+      distance += step
+    ) {
+      const x = player.x + Math.cos(player.angle) * distance;
+      const y = player.y + Math.sin(player.angle) * distance;
+
+      const mx = Math.floor(x);
+      const my = Math.floor(y);
+
+      if (mx < 0 || my < 0 || mx >= MAP_W || my >= MAP_H) {
+        break;
+      }
+
+      const cell = map[my][mx];
+
+      if (cell === 3) {
+        const door = doorAt(mx, my);
+
+        if (!door) return;
+
+        if (door.key && !player.keys[door.key]) {
+          showMessage(`НУЖЕН ${keyInfo[door.key].name} КЛЮЧ`);
+          sound(100, 0.15, "square", 0.03, 70);
+          return;
+        }
+
+        door.open = true;
+        door.wait = 4;
+
+        showMessage("ДВЕРЬ ОТКРЫТА");
+        sound(95, 0.3, "sawtooth", 0.025, 150);
+        return;
+      }
+
+      if (cell === 4) {
+        map[my][mx] = 0;
+
+        if (!secretFound) {
+          secretFound = true;
+          showMessage("НАЙДЕНА СЕКРЕТНАЯ КОМНАТА!", 3);
+          sound(220, 0.35, "triangle", 0.05, 660);
+        }
+
+        return;
+      }
+
+      if (cell !== 0) break;
+    }
+
+    showMessage("НИЧЕГО НЕ НАЙДЕНО");
+  }
+
+  function updateDoors(dt) {
+    for (const door of doors) {
+      if (!door.open) continue;
+
+      door.wait -= dt;
+
+      if (door.wait <= 0 && !doorBlocked(door)) {
+        door.open = false;
+        sound(150, 0.25, "sawtooth", 0.015, 90);
+      }
+    }
+  }
+
+  function damageEnemy(enemy, amount) {
+    if (enemy.dead) return;
+
+    enemy.health -= amount;
+    enemy.hurt = 0.16;
+
+    if (enemy.health <= 0) {
+      enemy.health = 0;
+      enemy.dead = true;
+      enemy.deathTime = 0;
+      player.kills++;
+
+      sound(145, 0.22, "sawtooth", 0.035, 45);
+
+      if (player.kills === enemies.length) {
+        finish(true);
+      }
+    }
+  }
+
+  function shoot() {
+    if (!running || shotCooldown > 0) return;
+
+    const weapon = weapons[player.weapon];
+
+    if (player.ammo[weapon.ammo] <= 0) {
+      shotCooldown = 0.25;
+      showMessage("НЕТ ПАТРОНОВ");
+      sound(120, 0.08, "square", 0.025, 90);
+      return;
+    }
+
+    player.ammo[weapon.ammo]--;
+    shotCooldown = weapon.delay;
+    muzzleFlash = player.weapon === 1 ? 0.12 : 0.075;
+    weaponKick = player.weapon === 1 ? 1 : 0.65;
+
+    if (player.weapon === 1) {
+      sound(110, 0.18, "sawtooth", 0.07, 40);
+    } else if (player.weapon === 3) {
+      sound(520, 0.1, "sawtooth", 0.035, 180);
+    } else {
+      sound(180, 0.08, "square", 0.045, 65);
+    }
+
+    for (let pellet = 0; pellet < weapon.pellets; pellet++) {
+      const shotAngle =
+        player.angle +
+        (Math.random() * 2 - 1) * weapon.spread;
+
+      let target = null;
+      let nearest = weapon.range;
+
+      for (const enemy of enemies) {
+        if (enemy.dead) continue;
+
+        const dx = enemy.x - player.x;
+        const dy = enemy.y - player.y;
+        const distance = Math.hypot(dx, dy);
+
+        const difference = normalizeAngle(
+          Math.atan2(dy, dx) - shotAngle
+        );
+
+        const radius = enemy.type === "brute" ? 0.42 : 0.3;
+        const hitAngle = Math.atan2(radius, distance);
+
+        if (
+          Math.abs(difference) < hitAngle &&
+          distance < nearest &&
+          lineClear(player.x, player.y, enemy.x, enemy.y)
+        ) {
+          target = enemy;
+          nearest = distance;
+        }
+      }
+
+      if (target) {
+        const variation = 0.8 + Math.random() * 0.4;
+        damageEnemy(target, Math.round(weapon.damage * variation));
+
+        if (!running) return;
+      }
+    }
+  }
+
+  function hurtPlayer(amount) {
+    if (!running) return;
+
+    const absorbed = Math.min(
+      player.armor,
+      Math.ceil(amount * 0.4)
+    );
+
+    player.armor -= absorbed;
+    player.health = Math.max(
+      0,
+      player.health - (amount - absorbed)
+    );
+
+    damageFlash = 0.3;
+    sound(90, 0.13, "sawtooth", 0.05, 45);
+
+    if (player.health <= 0) {
+      finish(false);
+    }
+  }
+
+  function collectPickup(item) {
+    if (keyInfo[item.type]) {
+      player.keys[item.type] = true;
+      showMessage(`ПОЛУЧЕН ${keyInfo[item.type].name} КЛЮЧ`);
+    } else if (item.type === "health") {
+      if (player.health >= 100) return;
+
+      player.health = Math.min(100, player.health + 35);
+      showMessage("АПТЕЧКА +35");
+    } else if (item.type === "armor") {
+      if (player.armor >= 100) return;
+
+      player.armor = Math.min(100, player.armor + 40);
+      showMessage("БРОНЯ +40");
+    } else if (item.type === "mega") {
+      player.health = Math.min(200, player.health + 100);
+      player.armor = Math.min(200, player.armor + 100);
+      player.ammo.bullets = Math.min(300, player.ammo.bullets + 80);
+      player.ammo.shells = Math.min(80, player.ammo.shells + 20);
+      player.ammo.cells = Math.min(200, player.ammo.cells + 50);
+      showMessage("СЕКРЕТНЫЙ МЕГАНАБОР!", 3);
+    } else {
+      if (
+        player.ammo.bullets >= 300 &&
+        player.ammo.shells >= 80 &&
+        player.ammo.cells >= 200
+      ) {
+        return;
+      }
+
+      player.ammo.bullets = Math.min(300, player.ammo.bullets + 35);
+      player.ammo.shells = Math.min(80, player.ammo.shells + 8);
+      player.ammo.cells = Math.min(200, player.ammo.cells + 20);
+
+      showMessage("БОЕПРИПАСЫ");
+    }
+
+    item.taken = true;
+    pickupFlash = 0.18;
+    sound(480, 0.12, "triangle", 0.04, 800);
+  }
+
+  function fireEnemyProjectile(enemy, definition) {
+    const angle = Math.atan2(
+      player.y - enemy.y,
+      player.x - enemy.x
+    );
+
+    const speed = enemy.type === "soldier" ? 5.5 : 3.5;
+
+    projectiles.push({
+      x: enemy.x,
+      y: enemy.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      damage: definition.damage,
+      type: enemy.type,
+      life: 4
+    });
+
+    sound(220, 0.08, "triangle", 0.015, 130);
+  }
+
+  function update(dt) {
+    if (!running) return;
+
+    gameTime += dt;
+
+    shotCooldown = Math.max(0, shotCooldown - dt);
+    muzzleFlash = Math.max(0, muzzleFlash - dt);
+    damageFlash = Math.max(0, damageFlash - dt);
+    pickupFlash = Math.max(0, pickupFlash - dt);
+    messageTime = Math.max(0, messageTime - dt);
+    weaponKick = Math.max(0, weaponKick - dt * 4.5);
+
+    updateDoors(dt);
+
+    const turnSpeed = 2.2;
+
+    if (keysPressed.ArrowLeft) player.angle -= turnSpeed * dt;
+    if (keysPressed.ArrowRight) player.angle += turnSpeed * dt;
+
+    let forward = 0;
+    let strafe = 0;
+
+    if (keysPressed.KeyW || keysPressed.ArrowUp) forward++;
+    if (keysPressed.KeyS || keysPressed.ArrowDown) forward--;
+    if (keysPressed.KeyD) strafe++;
+    if (keysPressed.KeyA) strafe--;
+
+    const length = Math.hypot(forward, strafe);
+
+    if (length > 0) {
+      forward /= length;
+      strafe /= length;
+
+      const speed =
+        keysPressed.ShiftLeft || keysPressed.ShiftRight
+          ? 4.2
+          : 2.8;
+
+      const cos = Math.cos(player.angle);
+      const sin = Math.sin(player.angle);
+
+      const moved = moveWithCollision(
+        player,
+        (cos * forward - sin * strafe) * speed * dt,
+        (sin * forward + cos * strafe) * speed * dt,
+        0.2
+      );
+
+      if (moved > 0.001) {
+        bobTime += dt * speed * 4;
+      }
+    }
+
+    if (
+      (mouseDown || keysPressed.Space) &&
+      weapons[player.weapon].automatic
+    ) {
+      shoot();
+    }
+
+    for (const item of pickups) {
+      if (
+        !item.taken &&
+        Math.hypot(player.x - item.x, player.y - item.y) < 0.55
+      ) {
+        collectPickup(item);
+      }
+    }
+
+    for (const enemy of enemies) {
+      if (enemy.dead) {
+        enemy.deathTime += dt;
+        continue;
+      }
+
+      const definition = enemyTypes[enemy.type];
+
+      enemy.hurt = Math.max(0, enemy.hurt - dt);
+      enemy.attackAnim = Math.max(0, enemy.attackAnim - dt);
+      enemy.cooldown -= dt;
+      enemy.moving = false;
+
+      const dx = player.x - enemy.x;
+      const dy = player.y - enemy.y;
+      const distance = Math.hypot(dx, dy);
+
+      const visible =
+        distance < 13 &&
+        lineClear(enemy.x, enemy.y, player.x, player.y);
+
+      enemy.seen = visible;
+
+      if (visible) {
+        enemy.lastSeenX = player.x;
+        enemy.lastSeenY = player.y;
+      }
+
+      // Цель: игрок, пока виден; иначе — последняя точка, где его видели.
+      let targetX = null;
+      let targetY = null;
+      let moveSpeed = definition.speed;
+
+      if (visible) {
+        targetX = player.x;
+        targetY = player.y;
+      } else if (enemy.lastSeenX !== undefined) {
+        if (
+          Math.hypot(
+            enemy.x - enemy.lastSeenX,
+            enemy.y - enemy.lastSeenY
+          ) < 0.6
+        ) {
+          // Дошёл до последней известной точки — теряет след.
+          enemy.lastSeenX = undefined;
+          enemy.lastSeenY = undefined;
+        } else {
+          targetX = enemy.lastSeenX;
+          targetY = enemy.lastSeenY;
+          moveSpeed *= 0.7;
+        }
+      }
+
+      if (
+        targetX !== null &&
+        distance > (visible ? definition.preferred : 0.1)
+      ) {
+        const tdx = targetX - enemy.x;
+        const tdy = targetY - enemy.y;
+        const tdist = Math.hypot(tdx, tdy) || 0.001;
+
+        // Вплотную не липнет — держит дистанцию.
+        if (!(visible && distance < 0.55)) {
+          const moved = moveWithCollision(
+            enemy,
+            tdx / tdist * moveSpeed * dt,
+            tdy / tdist * moveSpeed * dt,
+            enemy.type === "brute" ? 0.25 : 0.18
+          );
+
+          enemy.moving = moved > 0.001;
+
+          if (enemy.moving) {
+            enemy.walkPhase += dt * 8;
+          }
+        }
+      }
+
+      // Расталкивание: враги не слипаются и не проходят сквозь игрока.
+      for (const other of enemies) {
+        if (other === enemy || other.dead) continue;
+
+        const odx = enemy.x - other.x;
+        const ody = enemy.y - other.y;
+        const odist = Math.hypot(odx, ody);
+
+        if (odist > 0.001 && odist < 0.45) {
+          const push = (0.45 - odist) * 0.5;
+          const px = odx / odist * push;
+          const py = ody / odist * push;
+
+          if (canOccupy(enemy.x + px, enemy.y, 0.18)) enemy.x += px;
+          if (canOccupy(enemy.x, enemy.y + py, 0.18)) enemy.y += py;
+        }
+      }
+
+      const pdx = enemy.x - player.x;
+      const pdy = enemy.y - player.y;
+      const pdist = Math.hypot(pdx, pdy);
+
+      if (pdist > 0.001 && pdist < 0.55) {
+        const push = 0.55 - pdist;
+        const px = pdx / pdist * push;
+        const py = pdy / pdist * push;
+
+        if (canOccupy(enemy.x + px, enemy.y, 0.18)) enemy.x += px;
+        if (canOccupy(enemy.x, enemy.y + py, 0.18)) enemy.y += py;
+      }
+
+      if (
+        visible &&
+        distance < definition.range &&
+        enemy.cooldown <= 0
+      ) {
+        enemy.cooldown = definition.delay + Math.random() * 0.3;
+        enemy.attackAnim = 0.3;
+
+        if (definition.projectile) {
+          fireEnemyProjectile(enemy, definition);
+        } else {
+          hurtPlayer(definition.damage);
+          if (!running) return;
+        }
+      }
+    }
+
+    for (const projectile of projectiles) {
+      projectile.life -= dt;
+
+      const dx = projectile.vx * dt;
+      const dy = projectile.vy * dt;
+
+      const steps = Math.max(
+        1,
+        Math.ceil(Math.hypot(dx, dy) / 0.1)
+      );
+
+      for (let i = 0; i < steps && projectile.life > 0; i++) {
+        projectile.x += dx / steps;
+        projectile.y += dy / steps;
+
+        if (wallAt(projectile.x, projectile.y)) {
+          projectile.life = 0;
+          break;
+        }
+
+        if (
+          Math.hypot(
+            projectile.x - player.x,
+            projectile.y - player.y
+          ) < 0.25
+        ) {
+          projectile.life = 0;
+          hurtPlayer(projectile.damage);
+
+          if (!running) return;
+        }
+      }
+    }
+
+    projectiles = projectiles.filter(projectile => projectile.life > 0);
+  }
+
+  function castRay(angle) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+
+    let mapX = Math.floor(player.x);
+    let mapY = Math.floor(player.y);
+
+    const deltaX = dx === 0 ? Infinity : Math.abs(1 / dx);
+    const deltaY = dy === 0 ? Infinity : Math.abs(1 / dy);
+
+    const stepX = dx < 0 ? -1 : 1;
+    const stepY = dy < 0 ? -1 : 1;
+
+    let sideX = dx < 0
+      ? (player.x - mapX) * deltaX
+      : (mapX + 1 - player.x) * deltaX;
+
+    let sideY = dy < 0
+      ? (player.y - mapY) * deltaY
+      : (mapY + 1 - player.y) * deltaY;
+
+    let side = 0;
+    let distance = MAX_DEPTH;
+    let wallType = 1;
+    let hitDoor = null;
+
+    for (let i = 0; i < 160; i++) {
+      if (sideX < sideY) {
+        distance = sideX;
+        sideX += deltaX;
+        mapX += stepX;
+        side = 0;
+      } else {
+        distance = sideY;
+        sideY += deltaY;
+        mapY += stepY;
+        side = 1;
+      }
+
+      if (distance > MAX_DEPTH) {
+        distance = MAX_DEPTH;
+        break;
+      }
+
+      if (
+        mapX < 0 ||
+        mapY < 0 ||
+        mapX >= MAP_W ||
+        mapY >= MAP_H
+      ) {
+        break;
+      }
+
+      const cell = map[mapY][mapX];
+
+      if (cell === 3) {
+        const door = doorAt(mapX, mapY);
+
+        if (door && door.open) continue;
+
+        wallType = 3;
+        hitDoor = door;
+        break;
+      }
+
+      if (cell !== 0) {
+        wallType = cell;
+        break;
+      }
+    }
+
+    const hitX = player.x + dx * distance;
+    const hitY = player.y + dy * distance;
+    const texture = side === 0 ? hitY : hitX;
+
+    return {
+      distance: Math.min(distance, MAX_DEPTH),
+      side,
+      texture: texture - Math.floor(texture),
+      wallType,
+      door: hitDoor
+    };
+  }
+
+  function drawBackground() {
+    ctx.fillStyle = "#211315";
+    ctx.fillRect(0, 0, W, 35);
+
+    ctx.fillStyle = "#392221";
+    ctx.fillRect(0, 35, W, 25);
+
+    ctx.fillStyle = "#57372e";
+    ctx.fillRect(0, 60, W, 30);
+
+    ctx.fillStyle = "#292021";
+    ctx.beginPath();
+    ctx.moveTo(0, H / 2);
+
+    for (let x = 0; x <= W; x += 12) {
+      const y =
+        H / 2 -
+        5 -
+        Math.abs(Math.sin(x * 0.04 + player.angle * 0.3)) * 9;
+
+      ctx.lineTo(x, Math.floor(y));
+    }
+
+    ctx.lineTo(W, H / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#4a352e";
+    ctx.fillRect(0, H / 2, W, 25);
+
+    ctx.fillStyle = "#352722";
+    ctx.fillRect(0, H / 2 + 25, W, 25);
+
+    ctx.fillStyle = "#241b18";
+    ctx.fillRect(0, H / 2 + 50, W, 40);
+
+    ctx.fillStyle = "rgba(0,0,0,.18)";
+
+    for (let i = 1; i <= 5; i++) {
+      const y = Math.floor(H / 2 + i * i * 2);
+      ctx.fillRect(0, y, W, 1);
+    }
+  }
+
+  function drawWalls() {
+    for (let x = 0; x < W; x += STRIP) {
+      const column = Math.floor(x / STRIP);
+      const cameraX = 2 * (x + STRIP / 2) / W - 1;
+
+      const rayAngle =
+        player.angle +
+        Math.atan(cameraX * Math.tan(FOV / 2));
+
+      const ray = castRay(rayAngle);
+
+      const corrected = Math.max(
+        0.01,
+        ray.distance * Math.cos(rayAngle - player.angle)
+      );
+
+      depthBuffer[column] = corrected;
+
+      const height = Math.min(H * 4, PROJECTION / corrected);
+      const top = (H - height) / 2;
+
+      const shade = Math.max(
+        0.16,
+        1 - corrected / 28 - (ray.side ? 0.13 : 0)
+      );
+
+      const stripe = Math.floor(ray.texture * 8) % 2;
+      const variation = stripe ? 0.88 : 1;
+
+      let base;
+
+      if (ray.wallType === 3) {
+        if (ray.door && ray.door.key === "blue") {
+          base = [65, 110, 160];
+        } else if (ray.door && ray.door.key === "red") {
+          base = [160, 65, 55];
+        } else if (ray.door && ray.door.key === "yellow") {
+          base = [160, 140, 55];
+        } else {
+          base = [116, 123, 119];
+        }
+      } else if (ray.wallType === 4) {
+        // Секретная стена слегка отличается от обычной.
+        base = [125, 106, 91];
+      } else if (ray.wallType === 2) {
+        base = [112, 105, 91];
+      } else {
+        base = [151, 83, 61];
+      }
+
+      const r = Math.floor(base[0] * shade * variation);
+      const g = Math.floor(base[1] * shade * variation);
+      const b = Math.floor(base[2] * shade * variation);
+
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(x, Math.floor(top), STRIP, Math.ceil(height));
+
+      ctx.fillStyle = "rgba(0,0,0,.27)";
+
+      for (let row = 1; row < 5; row++) {
+        const y = top + height * row / 5;
+        ctx.fillRect(x, Math.floor(y), STRIP, 1);
+      }
+
+      if (ray.texture < 0.025 || ray.texture > 0.975) {
+        ctx.fillStyle = "rgba(0,0,0,.25)";
+        ctx.fillRect(x, Math.floor(top), STRIP, Math.ceil(height));
+      }
+
+      if (ray.wallType === 3) {
+        const bottom = top + height;
+
+        ctx.fillStyle =
+          Math.floor(ray.texture * 10) % 2
+            ? "#cda33d"
+            : "#292620";
+
+        ctx.fillRect(x, Math.floor(bottom - height * 0.08), STRIP, 2);
+      }
+
+      if (ray.wallType === 4 && ray.texture > 0.43 && ray.texture < 0.57) {
+        ctx.fillStyle = "rgba(255,200,130,.35)";
+        ctx.fillRect(x, Math.floor(top + height * 0.48), STRIP, 2);
+      }
+    }
+  }
+
+  function projectSprite(x, y, scale) {
+    const dx = x - player.x;
+    const dy = y - player.y;
+    const distance = Math.hypot(dx, dy);
+
+    const angle = normalizeAngle(
+      Math.atan2(dy, dx) - player.angle
+    );
+
+    if (Math.abs(angle) > FOV / 2 + 0.6 || distance < 0.08) {
+      return null;
+    }
+
+    const corrected = distance * Math.cos(angle);
+
+    if (corrected <= 0.05) return null;
+
+    return {
+      screenX: W / 2 + Math.tan(angle) * PROJECTION,
+      size: PROJECTION / corrected * scale,
+      corrected
+    };
+  }
+
+  const spriteCanvas = document.createElement("canvas");
+  spriteCanvas.width = 32;
+  spriteCanvas.height = 32;
+
+  const spriteCtx = spriteCanvas.getContext("2d");
+  spriteCtx.imageSmoothingEnabled = false;
+
+  function drawEnemyTexture(enemy) {
+    const c = spriteCtx;
+    const definition = enemyTypes[enemy.type];
+
+    c.clearRect(0, 0, 32, 32);
+
+    const deathProgress = enemy.dead
+      ? Math.min(1, enemy.deathTime / 0.55)
+      : 0;
+
+    if (deathProgress >= 1) {
+      c.fillStyle = "#34100d";
+      c.fillRect(3, 28, 26, 3);
+
+      c.fillStyle = definition.dark;
+      c.fillRect(6, 25, 20, 4);
+
+      c.fillStyle = definition.color;
+      c.fillRect(9, 24, 14, 3);
+      return;
+    }
+
+    c.save();
+
+    if (enemy.dead) {
+      c.translate(16, 30);
+      c.scale(1 + deathProgress * 0.3, 1 - deathProgress * 0.8);
+      c.translate(-16, -30);
+    }
+
+    const walk = enemy.moving
+      ? Math.round(Math.sin(enemy.walkPhase))
+      : 0;
+
+    const armLift = enemy.attackAnim > 0 ? -3 : walk;
+
+    const body = enemy.hurt > 0
+      ? "#ffe0ce"
+      : definition.color;
+
+    const dark = enemy.hurt > 0
+      ? "#d69b8e"
+      : definition.dark;
+
+    const brute = enemy.type === "brute";
+    const soldier = enemy.type === "soldier";
+
+    c.fillStyle = "#221917";
+    c.fillRect(6, 29, 20, 2);
+
+    c.fillStyle = dark;
+    c.fillRect(9, 21, 5, 8 + walk);
+    c.fillRect(18, 21, 5, 8 - walk);
+
+    c.fillStyle = "#211917";
+    c.fillRect(8, 28 + walk, 7, 2);
+    c.fillRect(17, 28 - walk, 7, 2);
+
+    c.fillStyle = dark;
+    c.fillRect(brute ? 5 : 7, 10, brute ? 22 : 18, 14);
+
+    c.fillStyle = body;
+    c.fillRect(brute ? 6 : 8, 11, brute ? 20 : 16, 11);
+    c.fillRect(3, 12 + armLift, 5, 11);
+    c.fillRect(24, 12 + armLift, 5, 11);
+
+    c.fillStyle = dark;
+    c.fillRect(3, 21 + armLift, 5, 3);
+    c.fillRect(24, 21 + armLift, 5, 3);
+    c.fillRect(9, 3, 14, 10);
+
+    c.fillStyle = body;
+    c.fillRect(10, 4, 12, 8);
+
+    if (!soldier) {
+      c.fillStyle = "#d7c3a1";
+      c.fillRect(7, 2, 3, 6);
+      c.fillRect(22, 2, 3, 6);
+      c.fillRect(6, 1, 3, 2);
+      c.fillRect(23, 1, 3, 2);
+    } else {
+      c.fillStyle = "#343d2a";
+      c.fillRect(9, 3, 14, 3);
+      c.fillRect(8, 6, 16, 2);
+    }
+
+    c.fillStyle = enemy.attackAnim > 0 ? "#fff29b" : "#ffcf52";
+    c.fillRect(12, 7, 3, 2);
+    c.fillRect(18, 7, 3, 2);
+
+    c.fillStyle = "#321311";
+    c.fillRect(14, 10, 5, 1);
+
+    c.restore();
+  }
+
+  function drawPickupTexture(item) {
+    const c = spriteCtx;
+    c.clearRect(0, 0, 32, 32);
+
+    const bounce = Math.round(Math.sin(gameTime * 3 + item.x));
+
+    c.fillStyle = "#201817";
+    c.fillRect(6, 28, 20, 2);
+
+    if (keyInfo[item.type]) {
+      c.fillStyle = keyInfo[item.type].color;
+      c.fillRect(7, 9 + bounce, 10, 10);
+      c.fillRect(14, 13 + bounce, 12, 4);
+      c.fillRect(22, 16 + bounce, 4, 5);
+      c.fillRect(18, 16 + bounce, 3, 3);
+
+      c.fillStyle = "#191919";
+      c.fillRect(10, 12 + bounce, 4, 4);
+    } else if (item.type === "health") {
+      c.fillStyle = "#999b91";
+      c.fillRect(5, 13 + bounce, 22, 15);
+
+      c.fillStyle = "#e1e2d3";
+      c.fillRect(7, 11 + bounce, 18, 15);
+
+      c.fillStyle = "#be2a27";
+      c.fillRect(14, 13 + bounce, 4, 10);
+      c.fillRect(11, 16 + bounce, 10, 4);
+    } else if (item.type === "armor") {
+      c.fillStyle = "#1c5262";
+      c.fillRect(7, 11 + bounce, 18, 17);
+
+      c.fillStyle = "#59b4c5";
+      c.fillRect(9, 9 + bounce, 14, 16);
+      c.fillRect(6, 12 + bounce, 20, 5);
+    } else if (item.type === "mega") {
+      c.fillStyle = "#513b8e";
+      c.fillRect(5, 10 + bounce, 22, 18);
+
+      c.fillStyle = "#b69aff";
+      c.fillRect(8, 8 + bounce, 16, 16);
+
+      c.fillStyle = "#fff";
+      c.fillRect(14, 10 + bounce, 4, 12);
+      c.fillRect(10, 14 + bounce, 12, 4);
+    } else {
+      c.fillStyle = "#493720";
+      c.fillRect(4, 14 + bounce, 24, 14);
+
+      c.fillStyle = "#ad8b4c";
+      c.fillRect(6, 12 + bounce, 20, 13);
+
+      c.fillStyle = "#e0c77d";
+      c.fillRect(9, 15 + bounce, 3, 7);
+      c.fillRect(15, 15 + bounce, 3, 7);
+      c.fillRect(21, 15 + bounce, 3, 7);
+    }
+  }
+
+  function drawProjectileTexture(projectile) {
+    const c = spriteCtx;
+    c.clearRect(0, 0, 32, 32);
+
+    c.fillStyle = projectile.type === "soldier"
+      ? "#d6e97a"
+      : "#b52f10";
+    c.fillRect(7, 7, 18, 18);
+
+    c.fillStyle = projectile.type === "soldier"
+      ? "#f8ffb4"
+      : "#ff8c22";
+    c.fillRect(10, 10, 12, 12);
+
+    c.fillStyle = "#fff4b2";
+    c.fillRect(13, 13, 6, 6);
+  }
+
+  function drawSprites() {
+    const sprites = [];
+
+    for (const enemy of enemies) {
+      sprites.push({
+        kind: "enemy",
+        object: enemy,
+        distance: Math.hypot(enemy.x - player.x, enemy.y - player.y)
+      });
+    }
+
+    for (const item of pickups) {
+      if (!item.taken) {
+        sprites.push({
+          kind: "pickup",
+          object: item,
+          distance: Math.hypot(item.x - player.x, item.y - player.y)
+        });
+      }
+    }
+
+    for (const projectile of projectiles) {
+      sprites.push({
+        kind: "projectile",
+        object: projectile,
+        distance: Math.hypot(
+          projectile.x - player.x,
+          projectile.y - player.y
+        )
+      });
+    }
+
+    sprites.sort((a, b) => b.distance - a.distance);
+
+    for (const sprite of sprites) {
+      let scale;
+
+      if (sprite.kind === "enemy") {
+        scale = sprite.object.type === "brute" ? 1.15 : 0.95;
+        drawEnemyTexture(sprite.object);
+      } else if (sprite.kind === "pickup") {
+        scale = 0.55;
+        drawPickupTexture(sprite.object);
+      } else {
+        scale = 0.32;
+        drawProjectileTexture(sprite.object);
+      }
+
+      const p = projectSprite(sprite.object.x, sprite.object.y, scale);
+      if (!p) continue;
+
+      const size = p.size;
+      const left = p.screenX - size / 2;
+
+      const top = sprite.kind === "pickup"
+        ? H / 2 + PROJECTION / p.corrected * 0.5 - size
+        : H / 2 - size / 2;
+
+      const start = Math.max(0, Math.floor(left / STRIP));
+      const end = Math.min(
+        COLUMNS - 1,
+        Math.ceil((left + size) / STRIP)
+      );
+
+      for (let column = start; column <= end; column++) {
+        if (p.corrected >= depthBuffer[column]) continue;
+
+        const x = column * STRIP;
+        const u = (x - left) / size;
+
+        if (u < 0 || u >= 1) continue;
+
+        const sourceX = Math.min(31, Math.floor(u * 32));
+
+        ctx.drawImage(
+          spriteCanvas,
+          sourceX,
+          0,
+          1,
+          32,
+          x,
+          top,
+          STRIP,
+          size
+        );
+      }
+    }
+  }
+
+  function drawWeapon() {
+    const moving =
+      keysPressed.KeyW ||
+      keysPressed.KeyA ||
+      keysPressed.KeyS ||
+      keysPressed.KeyD ||
+      keysPressed.ArrowUp ||
+      keysPressed.ArrowDown;
+
+    const bobX = moving ? Math.round(Math.sin(bobTime) * 2) : 0;
+    const bobY = moving ? Math.round(Math.abs(Math.cos(bobTime)) * 2) : 0;
+    const recoil = Math.round(weaponKick * 7);
+
+    const x = Math.round(W / 2 + bobX);
+    const y = Math.round(H - HUD_H + bobY + recoil);
+
+    // Руки.
+    ctx.fillStyle = "#623d2a";
+    ctx.fillRect(x - 27, y - 19, 12, 23);
+    ctx.fillRect(x + 15, y - 19, 12, 23);
+
+    ctx.fillStyle = "#b07852";
+    ctx.fillRect(x - 25, y - 21, 9, 14);
+    ctx.fillRect(x + 16, y - 21, 9, 14);
+
+    if (player.weapon === 0) {
+      ctx.fillStyle = "#282928";
+      ctx.fillRect(x - 9, y - 32, 18, 35);
+
+      ctx.fillStyle = "#777d7c";
+      ctx.fillRect(x - 7, y - 49, 14, 32);
+
+      ctx.fillStyle = "#17191a";
+      ctx.fillRect(x - 5, y - 55, 10, 15);
+
+      ctx.fillStyle = "#a8adab";
+      ctx.fillRect(x - 4, y - 47, 3, 20);
+    } else if (player.weapon === 1) {
+      ctx.fillStyle = "#5d3e29";
+      ctx.fillRect(x - 14, y - 26, 28, 29);
+
+      ctx.fillStyle = "#77736d";
+      ctx.fillRect(x - 13, y - 48, 26, 31);
+
+      ctx.fillStyle = "#1a1b1b";
+      ctx.fillRect(x - 11, y - 55, 9, 15);
+      ctx.fillRect(x + 2, y - 55, 9, 15);
+    } else if (player.weapon === 2) {
+      ctx.fillStyle = "#303533";
+      ctx.fillRect(x - 19, y - 33, 38, 36);
+
+      ctx.fillStyle = "#777d76";
+      ctx.fillRect(x - 15, y - 48, 30, 28);
+
+      ctx.fillStyle = "#171a19";
+      ctx.fillRect(x - 12, y - 56, 7, 18);
+      ctx.fillRect(x - 3, y - 59, 6, 21);
+      ctx.fillRect(x + 5, y - 56, 7, 18);
+    } else {
+      ctx.fillStyle = "#1e3e4a";
+      ctx.fillRect(x - 19, y - 33, 38, 36);
+
+      ctx.fillStyle = "#54899a";
+      ctx.fillRect(x - 15, y - 48, 30, 33);
+
+      ctx.fillStyle = "#14262d";
+      ctx.fillRect(x - 10, y - 56, 20, 18);
+
+      ctx.fillStyle = "#69e6f4";
+      ctx.fillRect(x - 6, y - 43, 12, 16);
+    }
+
+    if (muzzleFlash > 0) {
+      const plasma = player.weapon === 3;
+
+      ctx.fillStyle = plasma ? "#1d9eb7" : "#d74919";
+      ctx.fillRect(x - 18, y - 68, 36, 7);
+      ctx.fillRect(x - 8, y - 77, 16, 21);
+
+      ctx.fillStyle = plasma ? "#79f6ff" : "#ff9b29";
+      ctx.fillRect(x - 12, y - 69, 24, 8);
+      ctx.fillRect(x - 5, y - 75, 10, 18);
+
+      ctx.fillStyle = plasma ? "#e9ffff" : "#fff0a0";
+      ctx.fillRect(x - 5, y - 69, 10, 12);
+    }
+  }
+
+  function drawMinimap() {
+    if (!showMap) return;
+
+    const scale = 2;
+    const offsetX = 5;
+    const offsetY = 5;
+
+    ctx.fillStyle = "rgba(0,0,0,.76)";
+    ctx.fillRect(
+      offsetX - 2,
+      offsetY - 2,
+      MAP_W * scale + 4,
+      MAP_H * scale + 4
+    );
+
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const cell = map[y][x];
+
+        if (cell === 3) {
+          const door = doorAt(x, y);
+
+          if (door && door.open) {
+            ctx.fillStyle = "#86ad70";
+          } else if (door && door.key) {
+            ctx.fillStyle = keyInfo[door.key].color;
+          } else {
+            ctx.fillStyle = "#e6bc4f";
+          }
+        } else if (cell === 4) {
+          // Секрет не выдаётся на карте другим цветом.
+          ctx.fillStyle = "#a68c79";
+        } else {
+          ctx.fillStyle = cell ? "#a68c79" : "#292322";
+        }
+
+        ctx.fillRect(
+          offsetX + x * scale,
+          offsetY + y * scale,
+          scale,
+          scale
+        );
+      }
+    }
+
+    // Ключи видны на карте, пока не подобраны.
+    for (const item of pickups) {
+      if (item.taken || !keyInfo[item.type]) continue;
+
+      ctx.fillStyle = keyInfo[item.type].color;
+      ctx.fillRect(
+        Math.round(offsetX + item.x * scale) - 1,
+        Math.round(offsetY + item.y * scale) - 1,
+        3,
+        3
+      );
+    }
+
+    for (const enemy of enemies) {
+      if (enemy.dead || !enemy.seen) continue;
+
+      ctx.fillStyle = "#ff4938";
+      ctx.fillRect(
+        Math.round(offsetX + enemy.x * scale) - 1,
+        Math.round(offsetY + enemy.y * scale) - 1,
+        2,
+        2
+      );
+    }
+
+    ctx.fillStyle = "#ffff78";
+    ctx.fillRect(
+      Math.round(offsetX + player.x * scale) - 1,
+      Math.round(offsetY + player.y * scale) - 1,
+      3,
+      3
+    );
+
+    ctx.strokeStyle = "#ffff78";
+    ctx.beginPath();
+    ctx.moveTo(
+      offsetX + player.x * scale,
+      offsetY + player.y * scale
+    );
+    ctx.lineTo(
+      offsetX + (player.x + Math.cos(player.angle) * 1.5) * scale,
+      offsetY + (player.y + Math.sin(player.angle) * 1.5) * scale
+    );
+    ctx.stroke();
+  }
+
+  function drawFace() {
+    const cx = W / 2;
+    const top = H - HUD_H + 3;
+    const blink = Math.floor(damageFlash * 12) % 2 === 1;
+    const h = player.health;
+
+    // Рамка «экрана» лица.
+    ctx.fillStyle = "#31241f";
+    ctx.fillRect(cx - 8, top - 1, 17, 18);
+
+    // Лицо: бледнеет и краснеет по мере ранений.
+    ctx.fillStyle = blink
+      ? "#d9705a"
+      : h > 66 ? "#c99b6e" : h > 33 ? "#c68a5f" : "#b06a4d";
+    ctx.fillRect(cx - 6, top + 2, 13, 13);
+
+    // Волосы.
+    ctx.fillStyle = "#5d3f22";
+    ctx.fillRect(cx - 6, top + 1, 13, 3);
+
+    // Глаза: косятся по сторонам.
+    const look = Math.round(Math.sin(gameTime * 1.7));
+
+    ctx.fillStyle = "#f4efe4";
+    ctx.fillRect(cx - 5, top + 6, 3, 2);
+    ctx.fillRect(cx + 2, top + 6, 3, 2);
+    ctx.fillStyle = "#1c1410";
+    ctx.fillRect(cx - 4 + look, top + 6, 1, 2);
+    ctx.fillRect(cx + 3 + look, top + 6, 1, 2);
+
+    // Рот: спокойный или гримаса боли.
+    ctx.fillStyle = "#57200f";
+    if (h <= 33) {
+      ctx.fillRect(cx - 3, top + 12, 7, 2);
+    } else {
+      ctx.fillRect(cx - 2, top + 12, 5, 1);
+      ctx.fillRect(cx + 3, top + 11, 1, 1);
+    }
+
+    // Кровь по мере урона.
+    ctx.fillStyle = "#8f1d12";
+    if (h <= 66) ctx.fillRect(cx - 5, top + 3, 1, 6);
+    if (h <= 33) {
+      ctx.fillRect(cx + 5, top + 2, 1, 9);
+      ctx.fillRect(cx, top + 9, 7, 1);
+    }
+  }
+
+  function drawHud() {
+    const weapon = weapons[player.weapon];
+    const ammo = player.ammo[weapon.ammo];
+
+    ctx.fillStyle = "#211b19";
+    ctx.fillRect(0, H - HUD_H, W, HUD_H);
+
+    ctx.fillStyle = "#685247";
+    ctx.fillRect(0, H - HUD_H, W, 2);
+
+    drawFace();
+
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "start";
+    ctx.font = "bold 6px monospace";
+
+    ctx.fillStyle = "#b7a296";
+    ctx.fillText("ЗДОРОВЬЕ", 5, H - 15);
+    ctx.fillText("БРОНЯ", 68, H - 15);
+    ctx.fillText("ПАТРОНЫ", 118, H - 15);
+    ctx.fillText("ОРУЖИЕ", 176, H - 15);
+    ctx.fillText("ВРАГИ", 270, H - 15);
+
+    ctx.font = "bold 9px monospace";
+    ctx.fillStyle = player.health <= 25 ? "#ff5145" : "#eee";
+    ctx.fillText(player.health + "%", 5, H - 6);
+
+    ctx.fillStyle = "#8ad7e5";
+    ctx.fillText(player.armor + "%", 68, H - 6);
+
+    ctx.fillStyle = ammo <= 10 ? "#ff5145" : "#eee";
+    ctx.fillText(String(ammo), 118, H - 6);
+
+    ctx.font = "bold 7px monospace";
+    ctx.fillStyle = "#eee";
+    ctx.fillText(weapon.name, 176, H - 6);
+
+    ctx.font = "bold 9px monospace";
+    ctx.fillText(String(enemies.length - player.kills), 270, H - 6);
+
+    // Индикаторы собранных ключей.
+    const keyNames = ["blue", "red", "yellow"];
+
+    keyNames.forEach((name, index) => {
+      ctx.fillStyle = player.keys[name]
+        ? keyInfo[name].color
+        : "#3b3430";
+
+      ctx.fillRect(247 + index * 6, H - 9, 4, 6);
+    });
+
+    // Прицел.
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.fillRect(W / 2 - 4, H / 2, 3, 1);
+    ctx.fillRect(W / 2 + 2, H / 2, 3, 1);
+    ctx.fillRect(W / 2, H / 2 - 4, 1, 3);
+    ctx.fillRect(W / 2, H / 2 + 2, 1, 3);
+
+    if (messageTime > 0) {
+      ctx.font = "bold 8px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffe59c";
+      ctx.fillText(message, W / 2, 10);
+      ctx.textAlign = "start";
+    }
+  }
+
+  function render() {
+    drawBackground();
+    drawWalls();
+    drawSprites();
+    drawWeapon();
+    drawMinimap();
+    drawHud();
+
+    if (muzzleFlash > 0) {
+      ctx.fillStyle = player.weapon === 3
+        ? "rgba(100,220,255,.05)"
+        : "rgba(255,175,70,.05)";
+
+      ctx.fillRect(0, 0, W, H - HUD_H);
+    }
+
+    if (damageFlash > 0) {
+      ctx.fillStyle = `rgba(220,0,0,${damageFlash * 0.9})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (pickupFlash > 0) {
+      ctx.fillStyle = `rgba(255,220,80,${pickupFlash * 0.6})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function finish(won) {
+    running = false;
+    keysPressed = Object.create(null);
+    mouseDown = false;
+
+    if (
+      document.pointerLockElement === canvas &&
+      document.exitPointerLock
+    ) {
+      document.exitPointerLock();
+    }
+
+    overlayTitle.textContent = won ? "ПОБЕДА" : "ВЫ ПОГИБЛИ";
+
+    overlayText.textContent = won
+      ? `Все противники уничтожены. Здоровье: ${player.health}%. Секретная комната: ${secretFound ? "найдена" : "не найдена"}.`
+      : `Уничтожено противников: ${player.kills} из ${enemies.length}. Секретная комната: ${secretFound ? "найдена" : "не найдена"}.`;
+
+    startButton.textContent = "ИГРАТЬ СНОВА";
+    overlay.classList.remove("hidden");
+  }
+
+  function requestLock() {
+    if (!canvas.requestPointerLock) return;
+
+    try {
+      const result = canvas.requestPointerLock();
+
+      if (result && typeof result.catch === "function") {
+        result.catch(() => {});
+      }
+    } catch (_) {
+      // Стрелки и пробел работают без захвата мыши.
+    }
+  }
+
+  function start() {
+    initAudio();
+    resetGame();
+
+    running = true;
+    lastTime = performance.now();
+
+    overlay.classList.add("hidden");
+    requestLock();
+  }
+
+  function frame(now) {
+    const dt = Math.min(
+      Math.max((now - lastTime) / 1000, 0),
+      0.05
+    );
+
+    lastTime = now;
+
+    if (running) {
+      update(dt);
+    }
+
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  startButton.addEventListener("click", start);
+
+  canvas.addEventListener("mousedown", event => {
+    if (!running || event.button !== 0) return;
+
+    event.preventDefault();
+    initAudio();
+
+    if (document.pointerLockElement !== canvas) {
+      requestLock();
+
+      // Выстрел доступен и в браузерах без Pointer Lock.
+      shoot();
+      return;
+    }
+
+    mouseDown = true;
+    shoot();
+  });
+
+  document.addEventListener("mouseup", event => {
+    if (event.button === 0) {
+      mouseDown = false;
+    }
+  });
+
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement !== canvas) {
+      mouseDown = false;
+    }
+  });
+
+  document.addEventListener("mousemove", event => {
+    if (running && document.pointerLockElement === canvas) {
+      player.angle += event.movementX * 0.0025;
+    }
+  });
+
+  canvas.addEventListener(
+    "wheel",
+    event => {
+      if (!running) return;
+
+      event.preventDefault();
+
+      selectWeapon(
+        player.weapon + (event.deltaY > 0 ? 1 : -1)
+      );
+    },
+    { passive: false }
+  );
+
+  document.addEventListener("keydown", event => {
+    const blocked = [
+      "Space",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight"
+    ];
+
+    if (running && blocked.includes(event.code)) {
+      event.preventDefault();
+    }
+
+    keysPressed[event.code] = true;
+
+    if (!running) return;
+
+    if (event.code === "Space" && !event.repeat) {
+      shoot();
+    }
+
+    if (!event.repeat) {
+      if (event.code === "Digit1") selectWeapon(0);
+      if (event.code === "Digit2") selectWeapon(1);
+      if (event.code === "Digit3") selectWeapon(2);
+      if (event.code === "Digit4") selectWeapon(3);
+
+      if (event.code === "KeyE") useDoor();
+      if (event.code === "KeyM") showMap = !showMap;
+      if (event.code === "KeyR") start();
+    }
+  });
+
+  document.addEventListener("keyup", event => {
+    keysPressed[event.code] = false;
+  });
+
+  window.addEventListener("blur", () => {
+    keysPressed = Object.create(null);
+    mouseDown = false;
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      keysPressed = Object.create(null);
+      mouseDown = false;
+    }
+
+    lastTime = performance.now();
+  });
+
+  resetGame();
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

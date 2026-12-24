@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GIF-конструктор из изображений</title>
+
+  <link rel="stylesheet" href="ScroBaApp.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #1e1e24;
+      color: rgb(255, 102, 0);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    aside {
+      width: 340px;
+      flex: 0 0 340px;
+      background: #26262e;
+      padding: 16px;
+      overflow-y: auto;
+      height: 100vh;
+      border-right: 1px solid #3a3a45;
+    }
+
+    main {
+      flex: 1;
+      min-width: 0;
+      padding: 16px;
+      overflow-y: auto;
+      height: 100vh;
+    }
+
+    h2 {
+      font-size: 15px;
+      margin: 18px 0 8px;
+      color: rgba(255, 102, 0, 0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    h2:first-child {
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin: 8px 0 3px;
+      color: rgb(255, 102, 0);
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    input[type="color"],
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      background: #1a1a20;
+      color: rgb(255, 102, 0);
+      border: 1px solid #3a3a45;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    input[type="color"] {
+      height: 34px;
+      padding: 3px;
+    }
+
+    input[type="checkbox"] {
+      margin-right: 6px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row > input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .val {
+      min-width: 38px;
+      color: rgb(255, 102, 0);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    button {
+      background: #393939;
+      color: #fff;
+      border: 0;
+      padding: 9px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) {
+      background: #303030;
+    }
+
+    button.sec {
+      background: #272727;
+    }
+
+    button.sec:hover:not(:disabled) {
+      background: #202020;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .drop {
+      border: 2px dashed #4a4a58;
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+      color: #aaa;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .drop.hover {
+      border-color: #ff6600;
+      background: #2a2a35;
+      color: rgb(255, 102, 0);
+    }
+
+    .frames {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .frame {
+      position: relative;
+      width: 120px;
+      background: #26262e;
+      border-radius: 8px;
+      padding: 6px;
+      border: 1px solid #3a3a45;
+    }
+
+    .checker {
+      background-color: #ddd;
+      background-image:
+        linear-gradient(45deg, #aaa 25%, transparent 25%),
+        linear-gradient(-45deg, #aaa 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #aaa 75%),
+        linear-gradient(-45deg, transparent 75%, #aaa 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .frame img {
+      width: 100%;
+      height: 90px;
+      object-fit: contain;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .frame .idx {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 11px;
+      color: white;
+      background: #000a;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .frame .del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: #c33;
+      color: #fff;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 12px;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .frame .dur {
+      width: 100%;
+      margin-top: 4px;
+      padding: 2px 4px;
+      font-size: 11px;
+    }
+
+    .frame .tools {
+      display: flex;
+      gap: 3px;
+      margin-top: 4px;
+    }
+
+    .frame .tools button {
+      flex: 1;
+      padding: 2px;
+      font-size: 11px;
+      background: #3a3a45;
+    }
+
+    .preview {
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      margin-top: 12px;
+      overflow: auto;
+    }
+
+    .preview img {
+      max-width: 100%;
+      max-height: 60vh;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .status {
+      font-size: 13px;
+      color: rgb(255, 102, 0);
+      margin-top: 10px;
+      min-height: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 4px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .checkline {
+      display: flex;
+      align-items: center;
+      font-size: 13px;
+      margin: 8px 0;
+      color: #ddd;
+    }
+
+    .checkline input {
+      flex: 0 0 auto;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        display: block;
+      }
+
+      aside {
+        width: 100%;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid #3a3a45;
+      }
+
+      main {
+        height: auto;
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <aside>
+    <h2>Загрузка изображений</h2>
+
+    <div
+      class="drop"
+      id="drop"
+      role="button"
+      tabindex="0"
+      aria-label="Выбрать изображения"
+    >
+      Перетащите изображения сюда<br>
+      или нажмите для выбора
+    </div>
+
+    <input
+      type="file"
+      id="fileInput"
+      accept="image/*"
+      multiple
+      hidden
+    >
+
+    <h2>Настройки GIF</h2>
+
+    <label for="width">Ширина (px)</label>
+    <input type="number" id="width" value="480" min="1" max="4096">
+
+    <label for="height">Высота (px, 0 = автоматически)</label>
+    <input type="number" id="height" value="0" min="0" max="4096">
+
+    <label for="fit">Режим масштабирования</label>
+    <select id="fit">
+      <option value="contain">Вписать</option>
+      <option value="cover">Заполнить</option>
+      <option value="stretch">Растянуть</option>
+    </select>
+
+    <label for="delay">Задержка новых и всех существующих кадров (мс)</label>
+    <div class="row">
+      <input type="range" id="delay" min="10" max="2000" step="10" value="100">
+      <span class="val" id="delayVal">100</span>
+    </div>
+
+    <label for="colors">Количество цветов палитры</label>
+    <div class="row">
+      <input type="range" id="colors" min="2" max="256" value="256">
+      <span class="val" id="colorsVal">256</span>
+    </div>
+    <div class="hint">
+      При сохранении прозрачности один цвет палитры резервируется под неё.
+    </div>
+
+    <label class="checkline">
+      <input type="checkbox" id="transparent" checked>
+      Сохранять прозрачность
+    </label>
+
+    <label for="alphaThreshold">Порог прозрачности</label>
+    <div class="row">
+      <input
+        type="range"
+        id="alphaThreshold"
+        min="1"
+        max="255"
+        value="128"
+      >
+      <span class="val" id="alphaThresholdVal">128</span>
+    </div>
+
+    <div class="hint">
+      GIF поддерживает только полностью прозрачные и полностью
+      непрозрачные пиксели. Альфа ниже порога становится прозрачной.
+    </div>
+
+    <label for="bgColor">Фон при отключённой прозрачности</label>
+    <input type="color" id="bgColor" value="#000000">
+
+    <label class="checkline">
+      <input type="checkbox" id="dither" checked>
+      Дизеринг цветов
+    </label>
+
+    <h2>Цикл</h2>
+
+    <label class="checkline">
+      <input type="checkbox" id="loop" checked>
+      Бесконечный цикл
+    </label>
+
+    <label for="loops">Дополнительные повторы</label>
+    <input type="number" id="loops" value="0" min="0" max="65535">
+    <div class="hint">
+      При выключенном бесконечном цикле 0 означает один показ.
+    </div>
+
+    <div class="actions">
+      <button id="makeBtn" disabled>Создать GIF</button>
+    </div>
+
+    <div class="status" id="status" role="status">Добавьте изображения</div>
+  </aside>
+
+  <main>
+    <h2>Кадры</h2>
+    <div class="hint">
+      Перетаскивайте кадры для изменения порядка.
+      Длительность каждого кадра можно изменить отдельно.
+    </div>
+
+    <div class="frames" id="frames"></div>
+
+    <h2>Предпросмотр</h2>
+    <div class="preview checker" id="preview">
+      <span style="color: #333">Здесь появится GIF</span>
+    </div>
+
+    <div class="actions">
+      <button id="downloadBtn" class="sec" disabled>Скачать GIF</button>
+      <button id="clearBtn" class="sec">Очистить всё</button>
+    </div>
+  </main>
+
+  <script>
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  let frames = [];
+  let gifBlob = null;
+  let previewURL = null;
+  let busy = false;
+
+  // Увеличивается при изменении проекта. Позволяет отменять
+  // результаты незавершённой загрузки или генерации.
+  let revision = 0;
+
+  const drop = $("drop");
+  const fileInput = $("fileInput");
+  const framesEl = $("frames");
+
+  function setStatus(text) {
+    $("status").textContent = text;
+  }
+
+  function clampInteger(value, min, max, fallback) {
+    const n = Number(value);
+
+    if (!Number.isFinite(n)) {
+      return fallback;
+    }
+
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function revokePreview() {
+    if (previewURL) {
+      URL.revokeObjectURL(previewURL);
+      previewURL = null;
+    }
+  }
+
+  function invalidateResult() {
+    revision++;
+    gifBlob = null;
+    revokePreview();
+
+    $("preview").replaceChildren();
+
+    const placeholder = document.createElement("span");
+    placeholder.style.color = "#333";
+    placeholder.textContent = "Здесь появится GIF";
+    $("preview").appendChild(placeholder);
+
+    updateButtons();
+  }
+
+  function updateButtons() {
+    $("makeBtn").disabled = busy || frames.length === 0;
+    $("downloadBtn").disabled = busy || !gifBlob;
+  }
+
+  function yieldToBrowser() {
+    return new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  /* ===================== Загрузка файлов ===================== */
+
+  drop.addEventListener("click", () => {
+    fileInput.click();
+  });
+
+  drop.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileInput.click();
+    }
+  });
+
+  drop.addEventListener("dragover", event => {
+    event.preventDefault();
+    drop.classList.add("hover");
+  });
+
+  drop.addEventListener("dragleave", () => {
+    drop.classList.remove("hover");
+  });
+
+  drop.addEventListener("drop", event => {
+    event.preventDefault();
+    drop.classList.remove("hover");
+    handleFiles(event.dataTransfer.files);
+  });
+
+  fileInput.addEventListener("change", event => {
+    const files = Array.from(event.target.files);
+    event.target.value = "";
+    handleFiles(files);
+  });
+
+  function loadImageFile(file, delay) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+
+      img.onload = () => {
+        if (!img.naturalWidth || !img.naturalHeight) {
+          URL.revokeObjectURL(url);
+          reject(new Error(`Пустое изображение: ${file.name}`));
+          return;
+        }
+
+        resolve({
+          img,
+          url,
+          name: file.name,
+          delay
+        });
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error(`Не удалось открыть: ${file.name}`));
+      };
+
+      img.src = url;
+    });
+  }
+
+  async function handleFiles(list) {
+    const files = Array.from(list)
+      .filter(file =>
+        file.type.startsWith("image/") ||
+        /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(file.name)
+      )
+      .sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, {
+          numeric: true,
+          sensitivity: "base"
+        })
+      );
+
+    if (!files.length) {
+      setStatus("Не найдены поддерживаемые изображения.");
+      return;
+    }
+
+    invalidateResult();
+    const myRevision = revision;
+    const delay = clampInteger($("delay").value, 10, 10000, 100);
+
+    setStatus(`Загрузка изображений: ${files.length}…`);
+
+    const results = await Promise.allSettled(
+      files.map(file => loadImageFile(file, delay))
+    );
+
+    const loaded = [];
+    const errors = [];
+
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        loaded.push(result.value);
+      } else {
+        errors.push(result.reason.message);
+      }
+    }
+
+    // Если за время загрузки проект изменился, не добавляем
+    // устаревшие результаты.
+    if (myRevision !== revision) {
+      loaded.forEach(frame => URL.revokeObjectURL(frame.url));
+      return;
+    }
+
+    frames.push(...loaded);
+    render();
+
+    if (errors.length) {
+      setStatus(
+        `Добавлено: ${loaded.length}. Ошибок: ${errors.length}. ` +
+        errors[0]
+      );
+    } else {
+      setStatus(`Добавлено изображений: ${loaded.length}.`);
+    }
+  }
+
+  /* ===================== Кадры и интерфейс ===================== */
+
+  function render() {
+    framesEl.replaceChildren();
+
+    frames.forEach((frame, index) => {
+      const card = document.createElement("div");
+      card.className = "frame";
+      card.draggable = true;
+
+      const number = document.createElement("div");
+      number.className = "idx";
+      number.textContent = index + 1;
+
+      const remove = document.createElement("button");
+      remove.className = "del";
+      remove.type = "button";
+      remove.title = "Удалить кадр";
+      remove.setAttribute("aria-label", "Удалить кадр");
+      remove.textContent = "✕";
+
+      const image = document.createElement("img");
+      image.className = "checker";
+      image.src = frame.url;
+      image.alt = frame.name;
+      image.title = frame.name;
+      image.draggable = false;
+
+      const duration = document.createElement("input");
+      duration.className = "dur";
+      duration.type = "number";
+      duration.min = "10";
+      duration.max = "10000";
+      duration.step = "10";
+      duration.value = frame.delay;
+      duration.title = "Длительность кадра, мс";
+      duration.setAttribute("aria-label", "Длительность кадра, мс");
+
+      const tools = document.createElement("div");
+      tools.className = "tools";
+
+      const left = document.createElement("button");
+      left.type = "button";
+      left.textContent = "←";
+      left.title = "Переместить влево";
+      left.disabled = index === 0;
+
+      const right = document.createElement("button");
+      right.type = "button";
+      right.textContent = "→";
+      right.title = "Переместить вправо";
+      right.disabled = index === frames.length - 1;
+
+      remove.addEventListener("click", () => {
+        URL.revokeObjectURL(frame.url);
+        frames.splice(index, 1);
+        invalidateResult();
+        render();
+        setStatus("Кадр удалён.");
+      });
+
+      duration.addEventListener("change", () => {
+        frame.delay = clampInteger(duration.value, 10, 10000, 100);
+        duration.value = frame.delay;
+        invalidateResult();
+        setStatus("Длительность изменена.");
+      });
+
+      left.addEventListener("click", () => moveFrame(index, -1));
+      right.addEventListener("click", () => moveFrame(index, 1));
+
+      card.addEventListener("dragstart", event => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(index));
+      });
+
+      card.addEventListener("dragover", event => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      });
+
+      card.addEventListener("drop", event => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const raw = event.dataTransfer.getData("text/plain");
+        if (!/^\d+$/.test(raw)) return;
+
+        const from = Number(raw);
+        const to = index;
+
+        if (
+          from < 0 ||
+          from >= frames.length ||
+          from === to
+        ) {
+          return;
+        }
+
+        const [moved] = frames.splice(from, 1);
+        frames.splice(to, 0, moved);
+
+        invalidateResult();
+        render();
+        setStatus("Порядок кадров изменён.");
+      });
+
+      tools.append(left, right);
+      card.append(number, remove, image, duration, tools);
+      framesEl.appendChild(card);
+    });
+
+    updateButtons();
+  }
+
+  function moveFrame(index, direction) {
+    const target = index + direction;
+
+    if (target < 0 || target >= frames.length) {
+      return;
+    }
+
+    [frames[index], frames[target]] =
+      [frames[target], frames[index]];
+
+    invalidateResult();
+    render();
+    setStatus("Порядок кадров изменён.");
+  }
+
+  $("delay").addEventListener("input", event => {
+    const delay = Number(event.target.value);
+    $("delayVal").textContent = delay;
+
+    frames.forEach(frame => {
+      frame.delay = delay;
+    });
+
+    invalidateResult();
+    render();
+  });
+
+  $("colors").addEventListener("input", event => {
+    $("colorsVal").textContent = event.target.value;
+  });
+
+  $("alphaThreshold").addEventListener("input", event => {
+    $("alphaThresholdVal").textContent = event.target.value;
+  });
+
+  const settings = [
+    "width",
+    "height",
+    "fit",
+    "colors",
+    "transparent",
+    "alphaThreshold",
+    "bgColor",
+    "dither",
+    "loop",
+    "loops"
+  ];
+
+  settings.forEach(id => {
+    $(id).addEventListener("input", () => {
+      invalidateResult();
+    });
+
+    $(id).addEventListener("change", () => {
+      invalidateResult();
+    });
+  });
+
+  $("clearBtn").addEventListener("click", () => {
+    frames.forEach(frame => URL.revokeObjectURL(frame.url));
+    frames = [];
+
+    invalidateResult();
+    render();
+    setStatus("Очищено.");
+  });
+
+  /* ===================== Квантование цветов ===================== */
+
+  function quantize(pixels, maxColors, useAlpha, threshold) {
+    const counts = new Map();
+    const pixelCount = pixels.length / 4;
+    const step = Math.max(1, Math.floor(pixelCount / 30000));
+
+    for (let pixel = 0; pixel < pixelCount; pixel += step) {
+      const i = pixel * 4;
+
+      if (useAlpha && pixels[i + 3] < threshold) {
+        continue;
+      }
+
+      const key =
+        (pixels[i] << 16) |
+        (pixels[i + 1] << 8) |
+        pixels[i + 2];
+
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+
+    const entries = Array.from(counts, ([key, count]) => ({
+      r: (key >> 16) & 255,
+      g: (key >> 8) & 255,
+      b: key & 255,
+      count
+    }));
+
+    // Полностью прозрачный кадр или пропущенные при выборке
+    // непрозрачные пиксели.
+    if (!entries.length) {
+      return [[0, 0, 0]];
+    }
+
+    if (entries.length <= maxColors) {
+      return entries.map(entry => [entry.r, entry.g, entry.b]);
+    }
+
+    const boxes = [entries];
+
+    while (boxes.length < maxColors) {
+      let selected = -1;
+      let bestScore = -1;
+
+      for (let i = 0; i < boxes.length; i++) {
+        const box = boxes[i];
+
+        if (box.length < 2) continue;
+
+        let rMin = 255, rMax = 0;
+        let gMin = 255, gMax = 0;
+        let bMin = 255, bMax = 0;
+        let population = 0;
+
+        for (const entry of box) {
+          rMin = Math.min(rMin, entry.r);
+          rMax = Math.max(rMax, entry.r);
+          gMin = Math.min(gMin, entry.g);
+          gMax = Math.max(gMax, entry.g);
+          bMin = Math.min(bMin, entry.b);
+          bMax = Math.max(bMax, entry.b);
+          population += entry.count;
+        }
+
+        const range = Math.max(
+          rMax - rMin,
+          gMax - gMin,
+          bMax - bMin
+        );
+
+        const score = range * Math.log2(population + 1);
+
+        if (score > bestScore) {
+          bestScore = score;
+          selected = i;
+        }
+      }
+
+      if (selected < 0) break;
+
+      const box = boxes[selected];
+
+      let rMin = 255, rMax = 0;
+      let gMin = 255, gMax = 0;
+      let bMin = 255, bMax = 0;
+
+      for (const entry of box) {
+        rMin = Math.min(rMin, entry.r);
+        rMax = Math.max(rMax, entry.r);
+        gMin = Math.min(gMin, entry.g);
+        gMax = Math.max(gMax, entry.g);
+        bMin = Math.min(bMin, entry.b);
+        bMax = Math.max(bMax, entry.b);
+      }
+
+      const rRange = rMax - rMin;
+      const gRange = gMax - gMin;
+      const bRange = bMax - bMin;
+
+      const channel =
+        rRange >= gRange && rRange >= bRange ? "r" :
+        gRange >= bRange ? "g" : "b";
+
+      box.sort((a, b) => a[channel] - b[channel]);
+
+      let total = 0;
+      for (const entry of box) total += entry.count;
+
+      let accumulated = 0;
+      let split = 1;
+
+      for (let i = 0; i < box.length - 1; i++) {
+        accumulated += box[i].count;
+        split = i + 1;
+
+        if (accumulated >= total / 2) {
+          break;
+        }
+      }
+
+      boxes.splice(
+        selected,
+        1,
+        box.slice(0, split),
+        box.slice(split)
+      );
+    }
+
+    return boxes.map(box => {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let total = 0;
+
+      for (const entry of box) {
+        r += entry.r * entry.count;
+        g += entry.g * entry.count;
+        b += entry.b * entry.count;
+        total += entry.count;
+      }
+
+      return [
+        Math.round(r / total),
+        Math.round(g / total),
+        Math.round(b / total)
+      ];
+    });
+  }
+
+  function nearestColor(cache, palette, r, g, b) {
+    r = Math.max(0, Math.min(255, Math.round(r)));
+    g = Math.max(0, Math.min(255, Math.round(g)));
+    b = Math.max(0, Math.min(255, Math.round(b)));
+
+    const key = (r << 16) | (g << 8) | b;
+    const cached = cache.get(key);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    let best = 0;
+    let bestDistance = Infinity;
+
+    for (let i = 0; i < palette.length; i++) {
+      const color = palette[i];
+
+      const dr = r - color[0];
+      const dg = g - color[1];
+      const db = b - color[2];
+
+      const distance = dr * dr + dg * dg + db * db;
+
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = i;
+      }
+    }
+
+    // Ограничиваем рост кэша на изображениях с большим
+    // количеством разных цветов.
+    if (cache.size < 100000) {
+      cache.set(key, best);
+    }
+
+    return best;
+  }
+
+  /* ===================== Подготовка кадра ===================== */
+
+  function prepareFrame(
+    img,
+    width,
+    height,
+    fit,
+    maxColors,
+    useDither,
+    useAlpha,
+    threshold,
+    background
+  ) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    if (!ctx) {
+      throw new Error("Не удалось создать Canvas.");
+    }
+
+    if (useAlpha) {
+      ctx.clearRect(0, 0, width, height);
+    } else {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+
+    let sx = 0;
+    let sy = 0;
+    let sw = iw;
+    let sh = ih;
+
+    let dx = 0;
+    let dy = 0;
+    let dw = width;
+    let dh = height;
+
+    if (fit === "contain") {
+      const scale = Math.min(width / iw, height / ih);
+      dw = iw * scale;
+      dh = ih * scale;
+      dx = (width - dw) / 2;
+      dy = (height - dh) / 2;
+    } else if (fit === "cover") {
+      const scale = Math.max(width / iw, height / ih);
+      sw = width / scale;
+      sh = height / scale;
+      sx = (iw - sw) / 2;
+      sy = (ih - sh) / 2;
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+
+    const opaqueLimit = useAlpha
+      ? Math.max(1, maxColors - 1)
+      : maxColors;
+
+    const opaquePalette = quantize(
+      pixels,
+      opaqueLimit,
+      useAlpha,
+      threshold
+    );
+
+    // Индекс 0 всегда зарезервирован под прозрачность, если она
+    // включена. Он не участвует в поиске ближайшего цвета.
+    const transparentIndex = useAlpha ? 0 : -1;
+    const offset = useAlpha ? 1 : 0;
+
+    const palette = useAlpha
+      ? [[0, 0, 0], ...opaquePalette]
+      : opaquePalette.slice();
+
+    const indices = new Uint8Array(width * height);
+    const cache = new Map();
+
+    if (!useDither) {
+      for (let pixel = 0; pixel < indices.length; pixel++) {
+        const i = pixel * 4;
+
+        if (useAlpha && pixels[i + 3] < threshold) {
+          indices[pixel] = transparentIndex;
+          continue;
+        }
+
+        indices[pixel] = offset + nearestColor(
+          cache,
+          opaquePalette,
+          pixels[i],
+          pixels[i + 1],
+          pixels[i + 2]
+        );
+      }
+    } else {
+      // Ошибки распространяются только на непрозрачные пиксели.
+      const errors = new Float32Array(width * height * 3);
+
+      function spread(x, y, er, eg, eb, factor) {
+        if (x < 0 || x >= width || y < 0 || y >= height) {
+          return;
+        }
+
+        const pixel = y * width + x;
+
+        if (useAlpha && pixels[pixel * 4 + 3] < threshold) {
+          return;
+        }
+
+        const i = pixel * 3;
+        errors[i] += er * factor;
+        errors[i + 1] += eg * factor;
+        errors[i + 2] += eb * factor;
+      }
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const pixel = y * width + x;
+          const p = pixel * 4;
+          const e = pixel * 3;
+
+          if (useAlpha && pixels[p + 3] < threshold) {
+            indices[pixel] = transparentIndex;
+            continue;
+          }
+
+          const r = Math.max(0, Math.min(255, pixels[p] + errors[e]));
+          const g = Math.max(0, Math.min(255, pixels[p + 1] + errors[e + 1]));
+          const b = Math.max(0, Math.min(255, pixels[p + 2] + errors[e + 2]));
+
+          const colorIndex = nearestColor(
+            cache,
+            opaquePalette,
+            r,
+            g,
+            b
+          );
+
+          indices[pixel] = offset + colorIndex;
+
+          const color = opaquePalette[colorIndex];
+          const er = r - color[0];
+          const eg = g - color[1];
+          const eb = b - color[2];
+
+          spread(x + 1, y, er, eg, eb, 7 / 16);
+          spread(x - 1, y + 1, er, eg, eb, 3 / 16);
+          spread(x, y + 1, er, eg, eb, 5 / 16);
+          spread(x + 1, y + 1, er, eg, eb, 1 / 16);
+        }
+      }
+    }
+
+    let tableSize = 2;
+    while (tableSize < palette.length) {
+      tableSize *= 2;
+    }
+
+    while (palette.length < tableSize) {
+      palette.push([0, 0, 0]);
+    }
+
+    return {
+      indices,
+      palette,
+      tableSize,
+      transparentIndex
+    };
+  }
+
+  /* ===================== GIF-кодирование ===================== */
+
+  class ByteWriter {
+    constructor() {
+      this.chunks = [];
+      this.buffer = new Uint8Array(65536);
+      this.length = 0;
+    }
+
+    byte(value) {
+      if (this.length === this.buffer.length) {
+        this.flush();
+      }
+
+      this.buffer[this.length++] = value & 255;
+    }
+
+    bytes(values) {
+      for (const value of values) {
+        this.byte(value);
+      }
+    }
+
+    string(text) {
+      for (let i = 0; i < text.length; i++) {
+        this.byte(text.charCodeAt(i));
+      }
+    }
+
+    u16(value) {
+      this.byte(value);
+      this.byte(value >> 8);
+    }
+
+    flush() {
+      if (this.length) {
+        this.chunks.push(this.buffer.slice(0, this.length));
+        this.length = 0;
+      }
+    }
+
+    finish() {
+      this.flush();
+      return this.chunks;
+    }
+  }
+
+  /*
+    Простой корректный вариант GIF LZW.
+
+    Словарь сбрасывается после каждого пикселя, поэтому размер
+    кода остаётся постоянным. Это надёжно, но файлы могут быть
+    заметно больше, чем при полноценном LZW-сжатии.
+  */
+  function writeLZW(writer, indices, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const endCode = clearCode + 1;
+    const codeSize = minCodeSize + 1;
+
+    let bitBuffer = 0;
+    let bitCount = 0;
+    const block = [];
+
+    function flushBlock() {
+      if (!block.length) return;
+      writer.byte(block.length);
+      writer.bytes(block);
+      block.length = 0;
+    }
+
+    function outputByte(value) {
+      block.push(value);
+
+      if (block.length === 255) {
+        flushBlock();
+      }
+    }
+
+    function writeCode(code) {
+      bitBuffer |= code << bitCount;
+      bitCount += codeSize;
+
+      while (bitCount >= 8) {
+        outputByte(bitBuffer & 255);
+        bitBuffer >>>= 8;
+        bitCount -= 8;
+      }
+    }
+
+    writer.byte(minCodeSize);
+
+    writeCode(clearCode);
+
+    for (let i = 0; i < indices.length; i++) {
+      writeCode(indices[i]);
+
+      if (i + 1 < indices.length) {
+        writeCode(clearCode);
+      }
+    }
+
+    writeCode(endCode);
+
+    if (bitCount > 0) {
+      outputByte(bitBuffer & 255);
+    }
+
+    flushBlock();
+    writer.byte(0);
+  }
+
+  function writeGIF(width, height, prepared, loopForever, loops) {
+    const writer = new ByteWriter();
+
+    writer.string("GIF89a");
+    writer.u16(width);
+    writer.u16(height);
+
+    /*
+      Глобальная таблица нужна в том числе для определения
+      фонового индекса при disposal method 2.
+
+      Индекс 0 совпадает с прозрачным индексом всех кадров,
+      когда сохранение прозрачности включено.
+    */
+    writer.byte(0x80 | 0x70);
+    writer.byte(0);
+    writer.byte(0);
+
+    // Глобальная таблица из двух цветов.
+    writer.bytes([
+      0, 0, 0,
+      255, 255, 255
+    ]);
+
+    if (loopForever || loops > 0) {
+      writer.bytes([0x21, 0xFF, 0x0B]);
+      writer.string("NETSCAPE2.0");
+      writer.bytes([0x03, 0x01]);
+      writer.u16(loopForever ? 0 : loops);
+      writer.byte(0);
+    }
+
+    for (const frame of prepared) {
+      const hasTransparency = frame.transparentIndex >= 0;
+
+      // Disposal 2: перед следующим кадром восстановить фон.
+      // Это предотвращает наложение предыдущих полных кадров.
+      const disposal = 2;
+      const packedGCE =
+        (disposal << 2) |
+        (hasTransparency ? 1 : 0);
+
+      writer.bytes([0x21, 0xF9, 0x04, packedGCE]);
+      writer.u16(
+        Math.max(1, Math.min(65535, Math.round(frame.delay / 10)))
+      );
+      writer.byte(hasTransparency ? frame.transparentIndex : 0);
+      writer.byte(0);
+
+      writer.byte(0x2C);
+      writer.u16(0);
+      writer.u16(0);
+      writer.u16(width);
+      writer.u16(height);
+
+      // У каждого кадра собственная локальная палитра.
+      const tableBits = Math.log2(frame.tableSize) - 1;
+      writer.byte(0x80 | tableBits);
+
+      for (const color of frame.palette) {
+        writer.bytes(color);
+      }
+
+      const minCodeSize = Math.max(
+        2,
+        Math.ceil(Math.log2(frame.tableSize))
+      );
+
+      writeLZW(writer, frame.indices, minCodeSize);
+    }
+
+    writer.byte(0x3B);
+
+    return new Blob(writer.finish(), {
+      type: "image/gif"
+    });
+  }
+
+  /* ===================== Создание GIF ===================== */
+
+  $("makeBtn").addEventListener("click", async () => {
+    if (!frames.length || busy) return;
+
+    const widthRaw = Number($("width").value);
+    const heightRaw = Number($("height").value);
+
+    if (
+      !Number.isInteger(widthRaw) ||
+      widthRaw < 1 ||
+      widthRaw > 4096
+    ) {
+      setStatus("Ширина должна быть целым числом от 1 до 4096.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(heightRaw) ||
+      heightRaw < 0 ||
+      heightRaw > 4096
+    ) {
+      setStatus("Высота должна быть целым числом от 0 до 4096.");
+      return;
+    }
+
+    const width = widthRaw;
+    let height = heightRaw;
+
+    if (height === 0) {
+      const first = frames[0].img;
+
+      height = Math.max(
+        1,
+        Math.round(width * first.naturalHeight / first.naturalWidth)
+      );
+
+      if (height > 4096) {
+        setStatus(
+          "Автоматическая высота превышает 4096 px. " +
+          "Укажите меньшую ширину или высоту вручную."
+        );
+        return;
+      }
+    }
+
+    const loopForever = $("loop").checked;
+    const loopsRaw = Number($("loops").value);
+
+    if (
+      !loopForever &&
+      (
+        !Number.isInteger(loopsRaw) ||
+        loopsRaw < 0 ||
+        loopsRaw > 65535
+      )
+    ) {
+      setStatus("Количество повторов должно быть от 0 до 65535.");
+      return;
+    }
+
+    invalidateResult();
+    const myRevision = revision;
+
+    const snapshot = frames.map(frame => ({
+      img: frame.img,
+      delay: frame.delay
+    }));
+
+    const options = {
+      fit: $("fit").value,
+      colors: clampInteger($("colors").value, 2, 256, 256),
+      dither: $("dither").checked,
+      transparent: $("transparent").checked,
+      threshold: clampInteger($("alphaThreshold").value, 1, 255, 128),
+      background: $("bgColor").value,
+      loopForever,
+      loops: loopForever ? 0 : loopsRaw
+    };
+
+    busy = true;
+    updateButtons();
+
+    try {
+      const prepared = [];
+
+      for (let i = 0; i < snapshot.length; i++) {
+        if (myRevision !== revision) {
+          throw new Error("Проект изменён. Создание GIF отменено.");
+        }
+
+        setStatus(`Обработка кадра ${i + 1} / ${snapshot.length}…`);
+        await yieldToBrowser();
+
+        if (myRevision !== revision) {
+          throw new Error("Проект изменён. Создание GIF отменено.");
+        }
+
+        const frame = prepareFrame(
+          snapshot[i].img,
+          width,
+          height,
+          options.fit,
+          options.colors,
+          options.dither,
+          options.transparent,
+          options.threshold,
+          options.background
+        );
+
+        frame.delay = snapshot[i].delay;
+        prepared.push(frame);
+      }
+
+      setStatus("Кодирование GIF…");
+      await yieldToBrowser();
+
+      if (myRevision !== revision) {
+        throw new Error("Проект изменён. Создание GIF отменено.");
+      }
+
+      const blob = writeGIF(
+        width,
+        height,
+        prepared,
+        options.loopForever,
+        options.loops
+      );
+
+      if (myRevision !== revision) {
+        throw new Error("Проект изменён. Создание GIF отменено.");
+      }
+
+      gifBlob = blob;
+      revokePreview();
+      previewURL = URL.createObjectURL(blob);
+
+      const image = document.createElement("img");
+      image.src = previewURL;
+      image.alt = "Предпросмотр GIF";
+
+      $("preview").replaceChildren(image);
+
+      const kb = (blob.size / 1024).toFixed(1);
+
+      setStatus(
+        `Готово: ${width}×${height}, ` +
+        `кадров: ${snapshot.length}, ${kb} КБ.`
+      );
+    } catch (error) {
+      console.error(error);
+      setStatus(`Ошибка: ${error.message}`);
+    } finally {
+      busy = false;
+      updateButtons();
+    }
+  });
+
+  $("downloadBtn").addEventListener("click", () => {
+    if (!gifBlob) return;
+
+    const url = URL.createObjectURL(gifBlob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `animation-${Date.now()}.gif`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
+
+  window.addEventListener("beforeunload", () => {
+    frames.forEach(frame => URL.revokeObjectURL(frame.url));
+    revokePreview();
+  });
+
+  render();
+  </script>
+</body>
+</html>

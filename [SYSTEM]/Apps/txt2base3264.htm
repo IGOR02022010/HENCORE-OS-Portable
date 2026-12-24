@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><link rel="stylesheet" href="ScroBaApp.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертер Base64 и Base32</title>
+
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #e0e0e0;
+            --accent-color: #ffad60;
+            --accent-hover: #ff9f40;
+            --error-color: #ff6b6b;
+            --success-color: #a8e6a3;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+            border-radius: 12px;
+
+        }
+
+        h1 {
+            margin: 0 0 1.5rem;
+            color: var(--accent-color);
+            font-size: 1.5rem;
+            text-align: center;
+        }
+
+        .group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--accent-color);
+            font-size: 0.9rem;
+        }
+
+        textarea {
+            display: block;
+            width: 100%;
+            min-height: 150px;
+            padding: 10px;
+            border: 2px solid #444;
+            border-radius: 8px;
+            background-color: #1e1e1e;
+            color: #fff;
+            font-family: monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .controls,
+        .file-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        button {
+            min-width: 0;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            background-color: var(--accent-color);
+            color: #1a1a1a;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        .secondary-btn {
+            border: 1px solid var(--accent-color);
+            background-color: transparent;
+            color: var(--accent-color);
+        }
+
+        .secondary-btn:hover {
+            background-color: rgba(255, 173, 96, 0.1);
+        }
+
+        .output-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .message {
+            min-height: 1.25em;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            overflow-wrap: anywhere;
+        }
+
+        .message.error {
+            color: var(--error-color);
+        }
+
+        .message.success {
+            color: var(--success-color);
+        }
+
+        .hint {
+            margin: 0 0 1rem;
+            color: #bdbdbd;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .controls,
+            .file-controls,
+            .output-controls {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<main class="container">
+
+    <p class="hint">
+        Текст и открываемые файлы обрабатываются в кодировке UTF-8.
+    </p>
+
+    <div class="group">
+        <label for="input">Текст или закодированная строка:</label>
+        <textarea
+            id="input"
+            placeholder="Введите текст или откройте файл..."
+            spellcheck="false"
+        ></textarea>
+
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="file-controls">
+        <button type="button" class="secondary-btn" id="open-btn">
+            Открыть файл
+        </button>
+        <button type="button" class="secondary-btn" id="clear-btn">
+            Очистить
+        </button>
+    </div>
+
+    <input
+        type="file"
+        id="file-input"
+        accept=".txt,.text,.b64,.base64,.b32,.base32,text/plain"
+        hidden
+    >
+
+    <div class="controls">
+        <button type="button" data-action="b64_enc">Текст → Base64</button>
+        <button type="button" data-action="b64_dec">Base64 → Текст</button>
+        <button type="button" data-action="b32_enc">Текст → Base32</button>
+        <button type="button" data-action="b32_dec">Base32 → Текст</button>
+    </div>
+
+    <div class="group">
+        <label for="output">Результат:</label>
+        <textarea
+            id="output"
+            readonly
+            placeholder="Результат появится здесь..."
+            spellcheck="false"
+        ></textarea>
+
+        <div class="output-controls">
+            <button type="button" class="secondary-btn" id="copy-btn">
+                Копировать результат
+            </button>
+            <button type="button" class="secondary-btn" id="save-btn">
+                Сохранить результат
+            </button>
+        </div>
+    </div>
+</main>
+
+<script>
+    "use strict";
+
+    const input = document.getElementById("input");
+    const output = document.getElementById("output");
+    const message = document.getElementById("message");
+    const fileInput = document.getElementById("file-input");
+
+    const encoder = new TextEncoder();
+
+    // fatal: true запрещает незаметную замену некорректных байтов.
+    // ignoreBOM: true сохраняет начальный символ U+FEFF в тексте.
+    const decoder = new TextDecoder("utf-8", {
+        fatal: true,
+        ignoreBOM: true
+    });
+
+    let hasResult = false;
+
+    function showMessage(text, type = "") {
+        message.textContent = text;
+        message.className = "message" + (type ? " " + type : "");
+    }
+
+    function decodeUtf8(bytes) {
+        try {
+            return decoder.decode(bytes);
+        } catch {
+            throw new Error("Данные не являются корректным текстом UTF-8.");
+        }
+    }
+
+    function bytesToBase64(bytes) {
+        // Разбиваем на части, чтобы не передавать слишком много аргументов
+        // в String.fromCharCode за один вызов.
+        const chunkSize = 0x8000;
+        const chunks = [];
+
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+            chunks.push(
+                String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+            );
+        }
+
+        return btoa(chunks.join(""));
+    }
+
+    function base64ToBytes(value) {
+        const cleaned = value.replace(/\s/g, "");
+
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
+            throw new Error("Строка содержит недопустимые символы Base64.");
+        }
+
+        const unpadded = cleaned.replace(/=+$/, "");
+        const remainder = unpadded.length % 4;
+
+        if (remainder === 1) {
+            throw new Error("Некорректная длина строки Base64.");
+        }
+
+        const expectedPadding = (4 - remainder) % 4;
+        const actualPadding = cleaned.length - unpadded.length;
+
+        if (actualPadding !== 0 && actualPadding !== expectedPadding) {
+            throw new Error("Некорректное дополнение символами '=' в Base64.");
+        }
+
+        const normalized = unpadded + "=".repeat(expectedPadding);
+        let binary;
+
+        try {
+            binary = atob(normalized);
+        } catch {
+            throw new Error("Некорректная строка Base64.");
+        }
+
+        const bytes = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+
+        // Проверка в том числе неиспользуемых битов последнего символа.
+        if (bytesToBase64(bytes) !== normalized) {
+            throw new Error("Некорректная строка Base64.");
+        }
+
+        return bytes;
+    }
+
+    const Base32 = {
+        alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+
+        encode(bytes) {
+            let buffer = 0;
+            let bitCount = 0;
+            let result = "";
+
+            for (const byte of bytes) {
+                buffer = (buffer << 8) | byte;
+                bitCount += 8;
+
+                while (bitCount >= 5) {
+                    bitCount -= 5;
+                    result += this.alphabet[(buffer >>> bitCount) & 31];
+                }
+
+                // Оставляем только ещё не обработанные биты.
+                buffer &= (1 << bitCount) - 1;
+            }
+
+            if (bitCount > 0) {
+                result += this.alphabet[(buffer << (5 - bitCount)) & 31];
+            }
+
+            while (result.length % 8 !== 0) {
+                result += "=";
+            }
+
+            return result;
+        },
+
+        decode(value) {
+            const cleaned = value.replace(/\s/g, "").toUpperCase();
+
+            if (!/^[A-Z2-7]*={0,6}$/.test(cleaned)) {
+                throw new Error("Строка содержит недопустимые символы Base32.");
+            }
+
+            const unpadded = cleaned.replace(/=+$/, "");
+            const remainder = unpadded.length % 8;
+
+            if (![0, 2, 4, 5, 7].includes(remainder)) {
+                throw new Error("Некорректная длина строки Base32.");
+            }
+
+            const expectedPadding = (8 - remainder) % 8;
+            const actualPadding = cleaned.length - unpadded.length;
+
+            if (actualPadding !== 0 && actualPadding !== expectedPadding) {
+                throw new Error("Некорректное дополнение символами '=' в Base32.");
+            }
+
+            let buffer = 0;
+            let bitCount = 0;
+            const bytes = [];
+
+            for (const char of unpadded) {
+                buffer = (buffer << 5) | this.alphabet.indexOf(char);
+                bitCount += 5;
+
+                if (bitCount >= 8) {
+                    bitCount -= 8;
+                    bytes.push((buffer >>> bitCount) & 255);
+                }
+
+                buffer &= (1 << bitCount) - 1;
+            }
+
+            const result = new Uint8Array(bytes);
+            const normalized = unpadded + "=".repeat(expectedPadding);
+
+            // Повторное кодирование проверяет и неиспользуемые биты.
+            if (this.encode(result) !== normalized) {
+                throw new Error("Некорректная строка Base32.");
+            }
+
+            return result;
+        }
+    };
+
+    function process(action) {
+        showMessage("");
+        output.value = "";
+        hasResult = false;
+
+        try {
+            switch (action) {
+                case "b64_enc":
+                    output.value = bytesToBase64(encoder.encode(input.value));
+                    break;
+
+                case "b64_dec":
+                    output.value = decodeUtf8(base64ToBytes(input.value));
+                    break;
+
+                case "b32_enc":
+                    output.value = Base32.encode(encoder.encode(input.value));
+                    break;
+
+                case "b32_dec":
+                    output.value = decodeUtf8(Base32.decode(input.value));
+                    break;
+
+                default:
+                    throw new Error("Неизвестная операция.");
+            }
+
+            hasResult = true;
+            showMessage("Готово.", "success");
+        } catch (error) {
+            showMessage("Ошибка: " + error.message, "error");
+        }
+    }
+
+    async function openFile(file) {
+        showMessage("");
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const text = decodeUtf8(new Uint8Array(buffer));
+
+            input.value = text;
+            output.value = "";
+            hasResult = false;
+
+            showMessage("Файл открыт: " + file.name, "success");
+        } catch (error) {
+            showMessage("Не удалось открыть файл: " + error.message, "error");
+        }
+    }
+
+    async function copyOutput() {
+        if (!hasResult) {
+            showMessage("Сначала выполните преобразование.", "error");
+            return;
+        }
+
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(output.value);
+            } else {
+                output.focus();
+                output.select();
+
+                if (!document.execCommand("copy")) {
+                    throw new Error("Браузер отклонил копирование.");
+                }
+
+                output.setSelectionRange(0, 0);
+            }
+
+            showMessage("Результат скопирован.", "success");
+        } catch {
+            showMessage(
+                "Не удалось скопировать результат. Выделите текст и скопируйте его вручную.",
+                "error"
+            );
+        }
+    }
+
+    function saveOutput() {
+        if (!hasResult) {
+            showMessage("Сначала выполните преобразование.", "error");
+            return;
+        }
+
+        const blob = new Blob([output.value], {
+            type: "text/plain;charset=utf-8"
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "result.txt";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        // Даём браузеру время начать скачивание.
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showMessage("Сохранение файла запущено.", "success");
+    }
+
+    document.querySelectorAll("[data-action]").forEach((button) => {
+        button.addEventListener("click", () => process(button.dataset.action));
+    });
+
+    document.getElementById("open-btn").addEventListener("click", () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener("change", async () => {
+        const file = fileInput.files[0];
+
+        if (file) {
+            await openFile(file);
+        }
+
+        // Позволяет повторно выбрать тот же файл.
+        fileInput.value = "";
+    });
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+        input.value = "";
+        output.value = "";
+        hasResult = false;
+        showMessage("");
+        input.focus();
+    });
+
+    document.getElementById("copy-btn").addEventListener("click", copyOutput);
+    document.getElementById("save-btn").addEventListener("click", saveOutput);
+</script>
+
+</body>
+</html>

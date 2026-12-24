@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<link rel="stylesheet" href="ScroBaApp.css">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2FA Authenticator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #0f1220; color: #e8eaf2;
+    font-family: "Segoe UI", system-ui, sans-serif; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 420px; background: #191d33;
+    border: 1px solid #2a2f52; border-radius: 16px; padding: 24px;
+  }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .hint { font-size: 12px; color: #8a90b5; margin-bottom: 20px; }
+  .field { margin-bottom: 12px; }
+  label { display: block; font-size: 12px; color: #8a90b5; margin-bottom: 4px; }
+  input {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid #2a2f52; background: #0f1220; color: #e8eaf2;
+    font-size: 14px; outline: none;
+  }
+  input:focus { border-color: #5b6cff; }
+  button {
+    padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer;
+    background: #5b6cff; color: #fff; font-size: 14px; font-weight: 600;
+  }
+  button:hover { background: #4757e6; }
+  button.ghost { background: transparent; border: 1px solid #2a2f52; color: #8a90b5; }
+  button.ghost:hover { color: #e8eaf2; border-color: #5b6cff; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  .accounts { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .account {
+    background: #0f1220; border: 1px solid #2a2f52; border-radius: 12px;
+    padding: 14px; display: flex; align-items: center; gap: 14px;
+  }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 13px; color: #8a90b5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .code {
+    font-size: 26px; font-weight: 700; letter-spacing: 3px;
+    font-variant-numeric: tabular-nums; cursor: pointer; user-select: all;
+  }
+  .code.expiring { color: #ffb84d; }
+  .ring { position: relative; width: 38px; height: 38px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 3; }
+  .ring .bg { stroke: #2a2f52; }
+  .ring .fg { stroke: #5b6cff; stroke-linecap: round; }
+  .ring span {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #8a90b5; font-variant-numeric: tabular-nums;
+  }
+  .del {
+    background: none; border: none; color: #8a90b5; cursor: pointer;
+    font-size: 18px; padding: 4px; flex: none;
+  }
+  .del:hover { color: #ff6b6b; }
+  .error { color: #ff6b6b; font-size: 12px; margin-top: 8px; min-height: 15px; }
+  .empty { text-align: center; color: #8a90b5; font-size: 13px; padding: 24px 0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>2FA-аутентификатор</h1>
+  <p class="hint">Данные хранятся только в памяти вкладки. Обновление страницы удаляет всё.</p>
+
+  <div class="field">
+    <label>Имя (необязательно)</label>
+    <input id="nameInput" type="text" maxlength="40" placeholder="GitHub, ВКонтакте…">
+  </div>
+  <div class="field">
+    <label>Секретный ключ (Base32) или ссылка otpauth://</label>
+    <input id="secretInput" type="text" autocomplete="off" spellcheck="false" placeholder="JBSWY3DPEHPK3PXP">
+  </div>
+  <div class="row">
+    <button id="addBtn">Добавить</button>
+    <button class="ghost" id="clearBtn">Очистить всё</button>
+  </div>
+  <div class="error" id="error"></div>
+
+  <div class="accounts" id="accounts"></div>
+</div>
+
+<script>
+"use strict";
+
+// ---------- Кодирование/декодирование Base32 (RFC 4648) ----------
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function base32Decode(str) {
+  const clean = str.toUpperCase().replace(/[\s-]/g, "").replace(/=+$/, "");
+  if (!clean) throw new Error("Пустой секрет");
+  let bits = 0, value = 0;
+  const out = [];
+  for (const ch of clean) {
+    const idx = B32.indexOf(ch);
+    if (idx === -1) throw new Error("Недопустимый символ секрета: " + ch);
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(out);
+}
+
+function strToBytes(s) {
+  return new TextEncoder().encode(s);
+}
+
+// ---------- Разбор ссылки otpauth://totp/...?secret=... ----------
+function parseSecret(input) {
+  const trimmed = input.trim();
+  if (/^otpauth:\/\//i.test(trimmed)) {
+    try {
+      const u = new URL(trimmed.replace(/^otpauth:\/\//i, "https://"));
+      const secret = u.searchParams.get("secret");
+      if (!secret) throw new Error("В ссылке нет секрета");
+      const label = decodeURIComponent(u.pathname.replace(/^\//, "").split("?")[0]);
+      return { secret, name: u.searchParams.get("issuer") || label || "Аккаунт" };
+    } catch (e) {
+      throw new Error("Не удалось разобрать otpauth-ссылку");
+    }
+  }
+  return { secret: trimmed, name: "" };
+}
+
+// ---------- TOTP по RFC 6238 (HMAC-SHA1, 30 с, 6 цифр) ----------
+async function generateTOTP(secretBytes, counter) {
+  // 8-байтовый big-endian счётчик
+  const msg = new Uint8Array(8);
+  for (let i = 7; i >= 0; i--) {
+    msg[i] = Number(counter & 0xffn);
+    counter >>= 8n;
+  }
+  const key = await crypto.subtle.importKey(
+    "raw", secretBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+
+  // Динамическое усечение (RFC 4226)
+  const offset = mac[mac.length - 1] & 0x0f;
+  const bin = ((mac[offset] & 0x7f) << 24) |
+              ((mac[offset + 1] & 0xff) << 16) |
+              ((mac[offset + 2] & 0xff) << 8) |
+               (mac[offset + 3] & 0xff);
+  return String(bin % 1_000_000).padStart(6, "0");
+}
+
+// ---------- Состояние (только память, без localStorage) ----------
+let accounts = []; // { name, secretBytes, el, codeEl, ringEl, secondsEl }
+
+function counterNow() {
+  return BigInt(Math.floor(Date.now() / 1000 / 30));
+}
+
+// ---------- Отрисовка ----------
+const list = document.getElementById("accounts");
+const errEl = document.getElementById("error");
+
+function render() {
+  list.innerHTML = "";
+  accounts = accounts.filter(a => document.body.contains(a.el) === false ? false : true);
+  if (accounts.length === 0) {
+    const p = document.createElement("div");
+    p.className = "empty";
+    p.textContent = "Пока ничего не добавлено";
+    list.appendChild(p);
+  }
+}
+
+function addAccount(name, secretStr) {
+  const secretBytes = base32Decode(secretStr); // бросит ошибку при неверном формате
+
+  const card = document.createElement("div");
+  card.className = "account";
+
+  const info = document.createElement("div");
+  info.className = "info";
+  const nameEl = document.createElement("div");
+  nameEl.className = "name";
+  nameEl.textContent = name || "Аккаунт";
+  const codeEl = document.createElement("div");
+  codeEl.className = "code";
+  codeEl.title = "Нажмите, чтобы скопировать";
+  info.append(nameEl, codeEl);
+
+  const ring = document.createElement("div");
+  ring.className = "ring";
+  ring.innerHTML =
+    '<svg width="38" height="38"><circle class="bg" cx="19" cy="19" r="16"></circle>' +
+    '<circle class="fg" cx="19" cy="19" r="16"></circle></svg><span></span>';
+  const fg = ring.querySelector(".fg");
+  fg.style.strokeDasharray = 2 * Math.PI * 16;
+
+  const del = document.createElement("button");
+  del.className = "del";
+  del.textContent = "✕";
+  del.title = "Удалить";
+  del.onclick = () => {
+    accounts = accounts.filter(a => a.el !== card);
+    card.remove();
+    render();
+  };
+
+  codeEl.onclick = () => navigator.clipboard?.writeText(codeEl.textContent);
+
+  card.append(info, ring, del);
+  document.querySelector(".empty")?.remove();
+  list.appendChild(card);
+
+  accounts.push({
+    name: name || "Аккаунт", secretBytes,
+    el: card, codeEl, fgEl: fg, secEl: ring.querySelector("span"), lastCode: null
+  });
+}
+
+// ---------- Тик каждые 250 мс: коды и обратный отсчёт ----------
+let prevCounter = -1n;
+setInterval(async () => {
+  const now = counterNow();
+  const elapsed = Date.now() / 1000 % 30;
+  const remain = Math.ceil(30 - elapsed);
+
+  for (const a of accounts) {
+    // Новый код генерируем только раз в 30 секунд — экономно и стабильно
+    if (now !== prevCounter || !a.lastCode) {
+      try {
+        a.lastCode = await generateTOTP(a.secretBytes, now);
+        a.codeEl.textContent = a.lastCode.slice(0, 3) + " " + a.lastCode.slice(3);
+        a.codeEl.classList.remove("expiring");
+      } catch { a.codeEl.textContent = "ошибка"; }
+    }
+    if (remain <= 5) a.codeEl.classList.add("expiring");
+
+    const frac = remain / 30;
+    a.fgEl.style.strokeDashoffset = (2 * Math.PI * 16) * (1 - frac);
+    a.secEl.textContent = remain;
+  }
+  prevCounter = now;
+}, 250);
+
+// ---------- Обработчики ----------
+document.getElementById("addBtn").onclick = () => {
+  const secretInput = document.getElementById("secretInput");
+  const nameInput = document.getElementById("nameInput");
+  errEl.textContent = "";
+  try {
+    const { secret, name } = parseSecret(secretInput.value);
+    addAccount(name || nameInput.value.trim(), secret);
+    secretInput.value = "";
+    nameInput.value = "";
+    secretInput.focus();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+};
+
+document.getElementById("secretInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("addBtn").click();
+});
+
+document.getElementById("clearBtn").onclick = () => {
+  accounts = [];
+  list.innerHTML = "";
+  render();
+};
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PNG2SVG</title>
+  <link rel="stylesheet" href="ScroBaApp.css">
+
+  <style>
+    body {
+      font-family: Arial, system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      margin: 0;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 20px;
+      color: rgba(255, 102, 0, 0.7);
+      margin: 0 0 24px;
+    }
+
+    .row {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .panel-wrapper {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 24px;
+      margin-bottom: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-left: 2px solid rgb(255, 102, 0);
+      border-radius: 10px;
+      background: rgba(41, 41, 41, 0.2);
+    }
+
+    .panel {
+      min-width: 0;
+    }
+
+    .drop {
+      border: 2px dashed #444;
+      color: rgba(255, 255, 255, 0.4);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .drop:hover,
+    .drop.drag-over {
+      border-color: rgb(255, 102, 0);
+    }
+
+    .drop:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    canvas,
+    svg {
+      max-width: 100%;
+      height: auto;
+      background-color: #1a1a1a;
+      background-image:
+        linear-gradient(45deg, #303030 25%, transparent 25%),
+        linear-gradient(-45deg, #303030 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #303030 75%),
+        linear-gradient(-45deg, transparent 75%, #303030 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      border-radius: 8px;
+      display: block;
+      margin-top: 12px;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 4px;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    button {
+      background: rgb(255, 102, 0);
+      color: #001;
+      border: 0;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .stat {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="row">
+    <div class="panel-wrapper">
+      <div class="panel">
+        <h1>Загрузка и настройка конвертации:</h1>
+
+        <div class="drop" id="drop" role="button" tabindex="0">
+          Нажми для выбора изображения или перетащи сюда файл
+        </div>
+        <input type="file" id="file" accept="image/*" hidden>
+
+        <label for="res">
+          Макс. разрешение при обработке:
+          <span id="resVal">256</span> px
+        </label>
+        <input type="range" id="res" min="32" max="1232" step="32" value="256">
+
+        <label for="tol">
+          Допуск объединения цветов:
+          <span id="tolVal">0</span>
+        </label>
+        <input type="range" id="tol" min="0" max="60" step="1" value="0">
+
+        <button id="go" disabled>Сконвертировать в SVG</button>
+        <div class="stat" id="stat" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="panel-wrapper">
+      <div class="panel">
+        <h1>Предпросмотр и скачивание результата:</h1>
+
+        <canvas id="prev" style="display: none;"></canvas>
+        <div id="svgBox"></div>
+        <button id="dl" disabled>Скачать готовый SVG</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    const $ = id => document.getElementById(id);
+
+    const drop = $('drop');
+    const fileInput = $('file');
+    const canvas = $('prev');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const goButton = $('go');
+    const downloadButton = $('dl');
+
+    let img = null;
+    let lastSvg = '';
+    let loadVersion = 0;
+    let converting = false;
+
+    function setStatus(message) {
+      $('stat').textContent = message;
+    }
+
+    function clearResult() {
+      lastSvg = '';
+      $('svgBox').replaceChildren();
+      downloadButton.disabled = true;
+    }
+
+    function updateButtons() {
+      goButton.disabled = !img || converting;
+      downloadButton.disabled = !lastSvg || converting;
+    }
+
+    drop.addEventListener('click', () => fileInput.click());
+
+    drop.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    drop.addEventListener('dragover', event => {
+      event.preventDefault();
+      drop.classList.add('drag-over');
+    });
+
+    drop.addEventListener('dragleave', () => {
+      drop.classList.remove('drag-over');
+    });
+
+    drop.addEventListener('drop', event => {
+      event.preventDefault();
+      drop.classList.remove('drag-over');
+
+      const file = event.dataTransfer.files[0];
+      if (file) loadFile(file);
+    });
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+
+      // Позволяет повторно выбрать тот же файл.
+      fileInput.value = '';
+
+      if (file) loadFile(file);
+    });
+
+    $('res').addEventListener('input', () => {
+      $('resVal').textContent = $('res').value;
+      clearResult();
+
+      if (img) {
+        drawPreview();
+        setStatus('Настройки изменены. Запустите конвертацию заново.');
+      }
+
+      updateButtons();
+    });
+
+    $('tol').addEventListener('input', () => {
+      $('tolVal').textContent = $('tol').value;
+      clearResult();
+
+      if (img) {
+        setStatus('Настройки изменены. Запустите конвертацию заново.');
+      }
+
+      updateButtons();
+    });
+
+    function loadFile(file) {
+      const version = ++loadVersion;
+
+      img = null;
+      clearResult();
+      canvas.hidden = true;
+      updateButtons();
+
+      if (!ctx) {
+        setStatus('Ошибка: браузер не поддерживает Canvas 2D.');
+        return;
+      }
+
+      if (file.type && !file.type.startsWith('image/')) {
+        setStatus('Ошибка: выберите файл изображения.');
+        return;
+      }
+
+      setStatus('Загрузка изображения...');
+
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+
+        // Игнорируем результат, если уже выбран другой файл.
+        if (version !== loadVersion) return;
+
+        if (!image.naturalWidth || !image.naturalHeight) {
+          setStatus('Ошибка: у изображения нет допустимых размеров.');
+          return;
+        }
+
+        img = image;
+        drawPreview();
+        updateButtons();
+        setStatus('Изображение загружено. Можно запускать конвертацию.');
+      };
+
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+
+        if (version !== loadVersion) return;
+
+        img = null;
+        updateButtons();
+        setStatus('Ошибка: не удалось прочитать изображение.');
+      };
+
+      image.src = url;
+    }
+
+    function drawPreview() {
+      if (!img || !ctx) return;
+
+      const maxSize = Number($('res').value);
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+      const scale = Math.min(1, maxSize / Math.max(width, height));
+
+      // Даже очень узкое изображение должно иметь размер минимум 1 px.
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.hidden = false;
+    }
+
+    function toHex(value) {
+      return value.toString(16).padStart(2, '0');
+    }
+
+    function makeSvg(width, height, data, tolerance) {
+      const pixelCount = width * height;
+      const quantized = new Int32Array(pixelCount);
+      const colorMap = new Map();
+      const colors = [];
+
+      /*
+       * При допуске > 0 RGB округляется по фиксированной сетке.
+       * Это быстрее последовательного поиска по всей палитре.
+       * Альфа-канал не округляется.
+       */
+      const step = tolerance + 1;
+
+      function quantizeChannel(value) {
+        if (tolerance === 0) return value;
+        return Math.min(255, Math.round(value / step) * step);
+      }
+
+      for (let i = 0; i < pixelCount; i++) {
+        const offset = i * 4;
+        const alpha = data[offset + 3];
+
+        if (alpha === 0) {
+          quantized[i] = -1;
+          continue;
+        }
+
+        const r = quantizeChannel(data[offset]);
+        const g = quantizeChannel(data[offset + 1]);
+        const b = quantizeChannel(data[offset + 2]);
+
+        // Число без знака используется как уникальный ключ RGBA.
+        const key = (
+          (r * 0x1000000) +
+          (g << 16) +
+          (b << 8) +
+          alpha
+        );
+
+        let index = colorMap.get(key);
+
+        if (index === undefined) {
+          index = colors.length;
+          colorMap.set(key, index);
+          colors.push({ r, g, b, alpha, commands: [] });
+        }
+
+        quantized[i] = index;
+      }
+
+      // Объединяем соседние пиксели с одинаковым RGBA в прямоугольники.
+      const used = new Uint8Array(pixelCount);
+      let rectangleCount = 0;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const index = y * width + x;
+          const colorIndex = quantized[index];
+
+          if (used[index] || colorIndex < 0) continue;
+
+          let rectWidth = 1;
+
+          while (x + rectWidth < width) {
+            const next = y * width + x + rectWidth;
+
+            if (used[next] || quantized[next] !== colorIndex) break;
+            rectWidth++;
+          }
+
+          let rectHeight = 1;
+
+          rowLoop:
+          while (y + rectHeight < height) {
+            for (let dx = 0; dx < rectWidth; dx++) {
+              const next = (y + rectHeight) * width + x + dx;
+
+              if (used[next] || quantized[next] !== colorIndex) {
+                break rowLoop;
+              }
+            }
+
+            rectHeight++;
+          }
+
+          for (let dy = 0; dy < rectHeight; dy++) {
+            const start = (y + dy) * width + x;
+            used.fill(1, start, start + rectWidth);
+          }
+
+          colors[colorIndex].commands.push(
+            `M${x} ${y}h${rectWidth}v${rectHeight}h-${rectWidth}z`
+          );
+
+          rectangleCount++;
+        }
+      }
+
+      const paths = [];
+
+      for (const color of colors) {
+        const hex = `#${toHex(color.r)}${toHex(color.g)}${toHex(color.b)}`;
+
+        // Достаточная точность для восстановления 8-битного значения альфы.
+        const opacity = color.alpha === 255
+          ? ''
+          : ` fill-opacity="${(color.alpha / 255).toFixed(6)}"`;
+
+        paths.push(
+          `<path fill="${hex}"${opacity} d="${color.commands.join('')}"/>`
+        );
+      }
+
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" ` +
+        `width="${width}" height="${height}" ` +
+        `viewBox="0 0 ${width} ${height}" ` +
+        `shape-rendering="crispEdges">` +
+        paths.join('') +
+        `</svg>`;
+
+      return {
+        svg,
+        colorCount: colors.length,
+        rectangleCount
+      };
+    }
+
+    goButton.addEventListener('click', async () => {
+      if (!img || converting || !ctx) return;
+
+      converting = true;
+      clearResult();
+      updateButtons();
+      setStatus('Конвертация... Для больших изображений это может занять время.');
+
+      // Даём браузеру отобразить сообщение до начала тяжёлой обработки.
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      try {
+        if (!img) return;
+
+        drawPreview();
+
+        const width = canvas.width;
+        const height = canvas.height;
+        const data = ctx.getImageData(0, 0, width, height).data;
+        const tolerance = Number($('tol').value);
+
+        const result = makeSvg(width, height, data, tolerance);
+        lastSvg = result.svg;
+
+        // SVG формируется только из чисел и цветов, полученных из Canvas.
+        $('svgBox').innerHTML = lastSvg;
+
+        const bytes = new Blob([lastSvg], {
+          type: 'image/svg+xml;charset=utf-8'
+        }).size;
+
+        setStatus(
+          `Размер: ${width}×${height}, ` +
+          `цветов RGBA: ${result.colorCount}, ` +
+          `прямоугольников: ${result.rectangleCount}, ` +
+          `вес SVG: ${(bytes / 1024).toFixed(1)} КБ`
+        );
+      } catch (error) {
+        console.error('Ошибка конвертации:', error);
+        clearResult();
+        setStatus(
+          'Ошибка конвертации. Попробуйте уменьшить разрешение или выбрать другое изображение.'
+        );
+      } finally {
+        converting = false;
+        updateButtons();
+      }
+    });
+
+    downloadButton.addEventListener('click', () => {
+      if (!lastSvg) return;
+
+      const blob = new Blob([lastSvg], {
+        type: 'image/svg+xml;charset=utf-8'
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'converted.svg';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      // Не отзываем URL сразу: браузеру может понадобиться время на скачивание.
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    });
+  </script>
+</body>
+</html>

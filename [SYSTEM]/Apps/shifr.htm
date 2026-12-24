@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Шифрование текста — AES-256-GCM</title>
+  <link rel="stylesheet" href="ScroBaApp.css">
+
+  <style>
+    :root {
+      --bg: #212121;
+      --card: #323232;
+      --accent: rgb(255, 102, 0);
+      --accent-dark: rgb(163, 65, 0);
+      --danger: #303030;
+      --text: rgb(255, 255, 255);
+      --muted: #6b7280;
+      --border: #414141;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(31, 36, 48, 0.08);
+      padding: 28px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 14px 0 6px;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: #121212;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 140px;
+      resize: vertical;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      flex: 1;
+      min-width: 130px;
+      border: 1px solid #515151;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #252525;
+      color: var(--accent);
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    button:hover:not(:disabled) {
+      background: #323232;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .message {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+      overflow-wrap: anywhere;
+    }
+
+    .message.ok {
+      display: block;
+      background: #e8f7ee;
+      color: #1c7c3c;
+    }
+
+    .message.error {
+      display: block;
+      background: #fdecec;
+      color: var(--danger);
+    }
+
+    .hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+
+
+    <label for="password">Пароль</label>
+    <input
+      type="text"
+      id="password"
+      placeholder="Введите пароль"
+      autocomplete="off"
+      spellcheck="false"
+    >
+
+    <label for="text">Текст</label>
+    <textarea
+      id="text"
+      placeholder="Введите или вставьте текст здесь…"
+      spellcheck="false"
+    ></textarea>
+
+    <div class="row">
+      <button type="button" id="encryptButton">Зашифровать</button>
+      <button type="button" id="decryptButton">Расшифровать</button>
+      <button type="button" id="copyButton">Копировать</button>
+      <button type="button" id="clearButton">Очистить</button>
+    </div>
+
+    <div class="row">
+      <button type="button" id="openButton">Открыть файл</button>
+      <button type="button" id="saveButton">Сохранить в файл</button>
+    </div>
+
+    <input type="file" id="fileInput" accept=".txt,.text,text/plain" hidden>
+
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+
+
+  </main>
+
+  <script>
+    "use strict";
+
+    const $ = id => document.getElementById(id);
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    let busy = false;
+    let textRevision = 0;
+    let passwordRevision = 0;
+
+    $("text").addEventListener("input", () => {
+      textRevision++;
+    });
+
+    $("password").addEventListener("input", () => {
+      passwordRevision++;
+    });
+
+    function showMessage(text, ok) {
+      const el = $("message");
+      el.textContent = text;
+      el.className = "message " + (ok ? "ok" : "error");
+    }
+
+    function setText(value) {
+      $("text").value = value;
+      textRevision++;
+    }
+
+    function setBusy(value) {
+      busy = value;
+
+      for (const id of [
+        "encryptButton",
+        "decryptButton",
+        "openButton",
+        "saveButton",
+        "copyButton",
+        "clearButton"
+      ]) {
+        $(id).disabled = value;
+      }
+    }
+
+    function cryptoAvailable() {
+      if (!window.crypto || !window.crypto.subtle) {
+        showMessage(
+          "Web Crypto недоступен. Откройте страницу через HTTPS или localhost " +
+          "в современном браузере.",
+          false
+        );
+        return false;
+      }
+      return true;
+    }
+
+    // Байты <-> Base64.
+    function bytesToB64(bytes) {
+      let bin = "";
+
+      // Части ограниченного размера помогают работать с большими строками.
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+
+      return btoa(bin);
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+
+      return bytes;
+    }
+
+    // Пароль -> ключ AES-256: параметры сохранены без изменений.
+    async function deriveKey(password, saltBytes) {
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: saltBytes,
+          iterations: 200000,
+          hash: "SHA-256"
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encrypt() {
+      if (busy || !cryptoAvailable()) return;
+
+      const password = $("password").value;
+      const text = $("text").value;
+
+      if (!password) {
+        showMessage("Введите пароль.", false);
+        return;
+      }
+
+      if (!text) {
+        showMessage("Введите текст для шифрования.", false);
+        return;
+      }
+
+      const initialTextRevision = textRevision;
+      const initialPasswordRevision = passwordRevision;
+      setBusy(true);
+
+      try {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+
+        const key = await deriveKey(password, salt);
+        const cipher = new Uint8Array(
+          await crypto.subtle.encrypt(
+            { name: "AES-GCM", iv },
+            key,
+            enc.encode(text)
+          )
+        );
+
+        // Формат без изменений: [соль (16) | IV (12) | шифротекст и тег].
+        const result = new Uint8Array(16 + 12 + cipher.length);
+        result.set(salt, 0);
+        result.set(iv, 16);
+        result.set(cipher, 28);
+
+        const encoded = bytesToB64(result);
+
+        if (
+          textRevision !== initialTextRevision ||
+          passwordRevision !== initialPasswordRevision
+        ) {
+          showMessage(
+            "Текст или пароль изменился во время шифрования. " +
+            "Результат не записан; повторите операцию.",
+            false
+          );
+          return;
+        }
+
+        setText(encoded);
+        showMessage("Текст зашифрован.", true);
+      } catch (e) {
+        showMessage("Ошибка шифрования: " + e.message, false);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function decrypt() {
+      if (busy || !cryptoAvailable()) return;
+
+      const password = $("password").value;
+      const input = $("text").value.trim();
+
+      if (!password) {
+        showMessage("Введите пароль.", false);
+        return;
+      }
+
+      if (!input) {
+        showMessage("Вставьте зашифрованный текст.", false);
+        return;
+      }
+
+      const initialTextRevision = textRevision;
+      const initialPasswordRevision = passwordRevision;
+      setBusy(true);
+
+      try {
+        const data = b64ToBytes(input);
+
+        // 16 байт соли + 12 байт IV + минимум 16 байт тега GCM.
+        if (data.length < 44) {
+          showMessage("Это не похоже на зашифрованное сообщение.", false);
+          return;
+        }
+
+        const salt = data.slice(0, 16);
+        const iv = data.slice(16, 28);
+        const cipher = data.slice(28);
+
+        const key = await deriveKey(password, salt);
+        const plain = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv },
+          key,
+          cipher
+        );
+
+        const decoded = dec.decode(plain);
+
+        if (
+          textRevision !== initialTextRevision ||
+          passwordRevision !== initialPasswordRevision
+        ) {
+          showMessage(
+            "Текст или пароль изменился во время расшифровки. " +
+            "Результат не записан; повторите операцию.",
+            false
+          );
+          return;
+        }
+
+        setText(decoded);
+        showMessage("Текст расшифрован.", true);
+      } catch {
+        showMessage(
+          "Не удалось расшифровать: неверный пароль, неверный Base64 " +
+          "или повреждённые данные.",
+          false
+        );
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function copyResult() {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error("Буфер обмена недоступен");
+        }
+
+        await navigator.clipboard.writeText($("text").value);
+        showMessage("Содержимое поля скопировано в буфер обмена.", true);
+      } catch {
+        showMessage("Не удалось скопировать — выделите текст вручную.", false);
+      }
+    }
+
+    function clearAll() {
+      setText("");
+      $("password").value = "";
+      passwordRevision++;
+      $("message").textContent = "";
+      $("message").className = "message";
+    }
+
+    function openFile() {
+      // Сброс позволяет повторно выбрать тот же файл.
+      $("fileInput").value = "";
+      $("fileInput").click();
+    }
+
+    async function readFile(event) {
+      const file = event.target.files[0];
+      if (!file || busy) return;
+
+      if (
+        $("text").value &&
+        !confirm("Текущее содержимое поля будет заменено. Продолжить?")
+      ) {
+        return;
+      }
+
+      const initialTextRevision = textRevision;
+      setBusy(true);
+
+      try {
+        // Строгая проверка UTF-8 предотвращает незаметное искажение
+        // файлов с неподходящей кодировкой или двоичных данных.
+        const buffer = await file.arrayBuffer();
+        const fileDecoder = new TextDecoder("utf-8", { fatal: true });
+        const content = fileDecoder.decode(buffer);
+
+        if (textRevision !== initialTextRevision) {
+          showMessage(
+            "Текст изменился во время открытия файла. Содержимое не заменено.",
+            false
+          );
+          return;
+        }
+
+        setText(content);
+        showMessage("Файл открыт: " + file.name, true);
+      } catch {
+        showMessage(
+          "Не удалось прочитать файл как текст UTF-8.",
+          false
+        );
+      } finally {
+        setBusy(false);
+        event.target.value = "";
+      }
+    }
+
+    function saveFile() {
+      const text = $("text").value;
+
+      if (!text) {
+        showMessage("Поле текста пустое — сохранять нечего.", false);
+        return;
+      }
+
+      try {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "text.txt";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        // Даём браузеру время начать загрузку.
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+        showMessage(
+          "Загрузка файла начата. Проверьте папку загрузок браузера.",
+          true
+        );
+      } catch (e) {
+        showMessage("Не удалось сохранить файл: " + e.message, false);
+      }
+    }
+
+    $("encryptButton").addEventListener("click", encrypt);
+    $("decryptButton").addEventListener("click", decrypt);
+    $("copyButton").addEventListener("click", copyResult);
+    $("clearButton").addEventListener("click", clearAll);
+    $("openButton").addEventListener("click", openFile);
+    $("saveButton").addEventListener("click", saveFile);
+    $("fileInput").addEventListener("change", readFile);
+  </script>
+</body>
+</html>

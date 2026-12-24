@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hencore AI</title><link rel="stylesheet" href="ScroBaApp.css">
+
+<style>
+:root {
+  --bg: #0e0e11;
+  --panel: #16161b;
+  --panel2: #1e1e26;
+  --panel3: #26262f;
+  --border: #30303b;
+  --accent: #ff6600;
+  --accent2: #ff8a3d;
+  --accent-soft: rgba(255, 102, 0, .12);
+  --text: #ececf1;
+  --muted: #9a9aa6;
+  --danger: #ff7777;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 2px;
+}
+
+.app {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.sidebar {
+  width: 270px;
+  flex: 0 0 270px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 22px 18px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.brand-title {
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+
+.brand-caption {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.side-actions {
+  padding: 0 14px 18px;
+}
+
+.button {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text);
+  transition: background .15s, border-color .15s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--panel3);
+  border-color: #454552;
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.button.primary:hover:not(:disabled) {
+  background: #e85d00;
+  border-color: #e85d00;
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+.button.full {
+  width: 100%;
+}
+
+.side-label {
+  padding: 0 18px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.chat-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px;
+}
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chat-item:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.chat-item.active {
+  border-color: rgba(255, 102, 0, .25);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.chat-item-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon-button {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  background: var(--panel3);
+  color: var(--text);
+}
+
+.chat-delete {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+}
+
+.chat-delete:hover {
+  color: var(--danger);
+}
+
+.side-foot {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.top-avatar,
+.avatar,
+.role-preview {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.top-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.top-avatar img,
+.avatar img,
+.role-preview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.top-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.top-title {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.burger {
+  display: none;
+}
+
+.quickbar {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--border);
+  background: #141419;
+}
+
+.quick-field {
+  min-width: 0;
+}
+
+.quick-field.role-select {
+  width: min(260px, 40vw);
+}
+
+.quick-field label,
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+select,
+input[type="text"],
+input[type="password"],
+input[type="number"],
+textarea {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+
+select:focus,
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+.quickbar select {
+  min-width: 150px;
+  padding: 8px 10px;
+  background: var(--panel2);
+}
+
+.quickbar .manage-button {
+  margin-left: auto;
+}
+
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 28px 20px;
+}
+
+.msg-row {
+  width: 100%;
+  max-width: 850px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 auto;
+}
+
+.msg-row.user {
+  flex-direction: row-reverse;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.avatar.user {
+  background: var(--panel3);
+  color: var(--text);
+}
+
+.bubble {
+  max-width: 78%;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel2);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bubble.user {
+  border-color: #a64408;
+  background: #a64408;
+  color: #fff;
+}
+
+.bubble code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .3);
+  font-family: Consolas, monospace;
+}
+
+.typing {
+  color: var(--muted);
+}
+
+.greeting {
+  max-width: 500px;
+  margin: auto;
+  padding: 30px;
+  text-align: center;
+}
+
+.greeting h2 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: 650;
+}
+
+.greeting p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.greeting .accent {
+  color: var(--accent2);
+}
+
+.input-area {
+  padding: 12px 20px 20px;
+  background: var(--bg);
+}
+
+.input-wrap {
+  max-width: 850px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: auto;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel2);
+}
+
+.input-wrap:focus-within {
+  border-color: var(--accent);
+}
+
+.input-wrap textarea {
+  min-height: 40px;
+  max-height: 160px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  line-height: 1.5;
+  resize: none;
+}
+
+.input-wrap textarea:focus {
+  outline: none;
+}
+
+.send-button {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 18px;
+}
+
+.input-hint {
+  max-width: 850px;
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.modal {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, .72);
+}
+
+.modal.open {
+  display: flex;
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.section-title {
+  margin: 22px 0 12px;
+  color: var(--accent2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.field {
+  margin-bottom: 13px;
+}
+
+.field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.field input[type="file"] {
+  width: 100%;
+  color: var(--muted);
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.range-row input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.range-value {
+  min-width: 30px;
+  color: var(--accent2);
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.note {
+  margin: 15px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.roles-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 18px;
+}
+
+.roles-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.role-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.role-item:hover,
+.role-item.active {
+  border-color: var(--border);
+  background: var(--panel2);
+}
+
+.role-item span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-item .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.role-preview {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+.empty {
+  padding: 12px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.status {
+  position: fixed;
+  z-index: 100;
+  right: 18px;
+  bottom: 18px;
+  max-width: 420px;
+  display: none;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel3);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+
+.status.show {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    box-shadow: 15px 0 40px rgba(0, 0, 0, .4);
+    transform: translateX(-100%);
+    transition: transform .2s;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .burger {
+    display: inline-grid;
+  }
+
+  .topbar {
+    padding: 10px 14px;
+  }
+
+  .quickbar {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .quick-field.role-select {
+    flex: 1;
+    width: auto;
+  }
+
+  .quickbar select {
+    min-width: 0;
+  }
+
+  .quickbar .manage-button {
+    margin-left: 0;
+  }
+
+  .bubble {
+    max-width: 86%;
+  }
+}
+
+@media (max-width: 520px) {
+  .roles-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .roles-list {
+    max-height: 130px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <div class="brand-mark">AI</div>
+      <div>
+        <div class="brand-title">HENCORE AI</div>
+        <div class="brand-caption">Персональный ассистент</div>
+      </div>
+    </div>
+
+    <div class="side-actions">
+      <button class="button primary full" id="newChatBtn" type="button">
+        + Новый чат
+      </button>
+    </div>
+
+    <div class="side-label">История чатов</div>
+    <div class="chat-list" id="chatList"></div>
+
+    <div class="side-foot">
+      <button class="button full" id="downloadBtn" type="button">
+        Скачать текущий чат
+      </button>
+      <button class="button full" id="settingsBtn" type="button">
+        Настройки
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-button burger" id="burgerBtn" type="button"
+              aria-label="Открыть меню">☰</button>
+
+      <div class="top-avatar" id="topAvatar">AI</div>
+
+      <div class="top-info">
+        <div class="top-title" id="assistantTitle">Ассистент</div>
+        <div class="top-sub" id="assistantSub">Обычный режим</div>
+      </div>
+
+      <button class="icon-button" id="topSettingsBtn" type="button"
+              aria-label="Настройки" title="Настройки">⚙</button>
+    </header>
+
+    <div class="quickbar">
+      <div class="quick-field">
+        <label for="modeSelect">Режим</label>
+        <select id="modeSelect">
+          <option value="normal">Обычный</option>
+          <option value="role">Ролевой</option>
+        </select>
+      </div>
+
+      <div class="quick-field role-select">
+        <label for="quickRoleSelect">Роль ассистента</label>
+        <select id="quickRoleSelect"></select>
+      </div>
+
+      <button class="button manage-button" id="openRolesBtn" type="button">
+        Управление ролями
+      </button>
+    </div>
+
+    <div class="chat-area" id="chatArea" aria-live="polite"></div>
+
+    <form class="input-area" id="inputForm">
+      <div class="input-wrap">
+        <textarea id="userInput" rows="1"
+                  placeholder="Напишите сообщение..."></textarea>
+        <button class="send-button" id="sendBtn" type="submit"
+                title="Отправить" aria-label="Отправить">↑</button>
+      </div>
+      <div class="input-hint">
+        Enter — отправить · Shift+Enter — новая строка
+      </div>
+    </form>
+  </main>
+</div>
+
+<!-- Настройки -->
+<div class="modal" id="settingsModal" role="dialog"
+     aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2 id="settingsTitle">Настройки</h2>
+      <button class="icon-button" id="closeSettingsBtn" type="button"
+              aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="section-title">Подключение</div>
+
+    <div class="field">
+      <label for="providerSel">Провайдер</label>
+      <select id="providerSel">
+        <option value="pollinations">Pollinations</option>
+        <option value="gemini">Google Gemini</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="keyInput">API-ключ Google AI</label>
+      <input type="password" id="keyInput" autocomplete="off"
+             placeholder="Для Gemini">
+    </div>
+
+    <div class="field">
+      <label for="modelInput">Название модели</label>
+      <input type="text" id="modelInput"
+             placeholder="Например: openai или gemini-2.5-flash">
+    </div>
+
+    <div class="section-title">Обычный ассистент</div>
+
+    <div class="field">
+      <label for="nameInput">Имя</label>
+      <input type="text" id="nameInput" placeholder="Ассистент">
+    </div>
+
+    <div class="field">
+      <label for="personaInput">Характер и инструкция</label>
+      <textarea id="personaInput"
+                placeholder="Например: отвечай кратко и по делу"></textarea>
+    </div>
+
+    <div class="section-title">Генерация</div>
+
+    <div class="field">
+      <label for="tempRange">Творческость — temperature</label>
+      <div class="range-row">
+        <input type="range" id="tempRange" min="0" max="2"
+               step="0.1" value="1">
+        <span class="range-value" id="tempVal">1.0</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="tokInput">Максимум токенов: 0 — не задавать</label>
+      <input type="number" id="tokInput" min="0" step="1" value="0">
+    </div>
+
+    <p class="note">
+      Настройки, API-ключ, чаты и изображения ролей хранятся в IndexedDB
+      этого браузера. API-ключ хранится без отдельного шифрования и доступен
+      коду страницы. Сообщения отправляются выбранному провайдеру.
+      Доступность моделей, ключей и лимитов определяется провайдером.
+    </p>
+
+    <div class="actions">
+      <button class="button primary" id="saveSettingsBtn" type="button">
+        Сохранить
+      </button>
+      <button class="button" id="cancelSettingsBtn" type="button">
+        Отмена
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Роли -->
+<div class="modal" id="rolesModal" role="dialog"
+     aria-modal="true" aria-labelledby="rolesTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2 id="rolesTitle">Ролевые модели</h2>
+      <button class="icon-button" id="closeRolesBtn" type="button"
+              aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="roles-layout">
+      <div>
+        <button class="button full" id="newRoleBtn" type="button">
+          + Новая роль
+        </button>
+        <div class="section-title">Сохранённые роли</div>
+        <div class="roles-list" id="rolesList"></div>
+      </div>
+
+      <div>
+        <div class="role-preview" id="rolePreview">AI</div>
+
+        <div class="field">
+          <label for="roleImageInput">Иконка персонажа</label>
+          <input type="file" id="roleImageInput" accept="image/*">
+        </div>
+
+        <button class="button" id="removeImageBtn" type="button">
+          Удалить изображение
+        </button>
+
+        <div class="field" style="margin-top: 14px">
+          <label for="roleNameInput">Имя персонажа</label>
+          <input type="text" id="roleNameInput"
+                 placeholder="Например: капитан Джек" maxlength="100">
+        </div>
+
+        <div class="field">
+          <label for="roleDescInput">Описание, характер и манера речи</label>
+          <textarea id="roleDescInput"
+                    placeholder="Опишите персонажа"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="button primary" id="saveRoleBtn" type="button">
+            Сохранить роль
+          </button>
+          <button class="button danger" id="deleteRoleBtn" type="button">
+            Удалить роль
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Перенос ролей</div>
+
+    <div class="actions">
+      <button class="button" id="importRolesBtn" type="button">
+        Импорт JSON
+      </button>
+      <button class="button" id="exportRolesBtn" type="button">
+        Экспорт всех ролей
+      </button>
+      <input type="file" id="importRolesInput" accept=".json,application/json"
+             hidden>
+    </div>
+
+    <p class="note">
+      Экспорт содержит имена, описания и изображения ролей, но не содержит
+      чаты или API-ключ. При импорте роли добавляются как новые.
+    </p>
+  </div>
+</div>
+
+<div class="status" id="status" role="status"></div>
+
+<script>
+"use strict";
+
+/* ==================== Константы и состояние ==================== */
+
+const POLL_URL = "https://text.pollinations.ai/openai";
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+const DB_NAME = "hencore_ai_db";
+const DB_VERSION = 1;
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_IMPORT_BYTES = 15 * 1024 * 1024;
+
+const defaults = {
+  provider: "pollinations",
+  key: "",
+  model: "openai",
+  name: "Ассистент",
+  persona: "",
+  temp: 1,
+  maxTok: 0,
+  mode: "normal",
+  selectedRoleId: ""
+};
+
+let db;
+let S = { ...defaults };
+let chats = [];
+let roles = [];
+let currentId = "";
+let editingRoleId = "";
+let editingImage = "";
+let busy = false;
+let statusTimer;
+
+const $ = id => document.getElementById(id);
+
+function uid(prefix) {
+  return prefix + "_" + (
+    window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now() + "_" + Math.random().toString(36).slice(2)
+  );
+}
+
+function notify(message) {
+  const el = $("status");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => el.classList.remove("show"), 5000);
+}
+
+/* ==================== IndexedDB ==================== */
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = () => {
+      const database = request.result;
+
+      if (!database.objectStoreNames.contains("data")) {
+        database.createObjectStore("data");
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error(
+      "База данных заблокирована другой вкладкой."
+    ));
+  });
+}
+
+function dbGet(key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("data", "readonly");
+    const request = tx.objectStore("data").get(key);
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    tx.onabort = () => reject(tx.error || new Error("Ошибка чтения базы."));
+  });
+}
+
+function dbWrite(entries) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("data", "readwrite");
+    const store = tx.objectStore("data");
+
+    for (const [key, value] of Object.entries(entries)) {
+      store.put(value, key);
+    }
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("Ошибка записи базы."));
+  });
+}
+
+async function persist(entries) {
+  try {
+    await dbWrite(entries);
+    return true;
+  } catch (error) {
+    console.error(error);
+    notify("Не удалось сохранить данные: " + error.message);
+    return false;
+  }
+}
+
+/*
+  Однократное чтение данных старой версии.
+  Новые данные сохраняются только в IndexedDB.
+*/
+async function migrateLegacy() {
+  if (await dbGet("migrationChecked")) return;
+
+  const storedSettings = await dbGet("settings");
+  const storedChats = await dbGet("chats");
+  const storedRoles = await dbGet("roles");
+
+  // Не перезаписываем уже существующую базу.
+  if (storedSettings !== undefined ||
+      storedChats !== undefined ||
+      storedRoles !== undefined) {
+    await dbWrite({ migrationChecked: true });
+    return;
+  }
+
+  let legacy = null;
+
+  try {
+    const hasLegacy = [
+      "ai_provider", "ai_name", "ai_chats",
+      "ai_roleplay", "ai_rolename"
+    ].some(key => localStorage.getItem(key) !== null);
+
+    if (hasLegacy) {
+      let oldChats = [];
+
+      try {
+        const parsed = JSON.parse(localStorage.getItem("ai_chats") || "[]");
+        if (Array.isArray(parsed)) oldChats = parsed;
+      } catch (_) {}
+
+      const oldRoleName = localStorage.getItem("ai_rolename") || "";
+      const oldRoleDesc = localStorage.getItem("ai_roledesc") || "";
+      const oldRoles = [];
+
+      if (oldRoleName || oldRoleDesc) {
+        oldRoles.push({
+          id: uid("role"),
+          name: oldRoleName || "Персонаж",
+          description: oldRoleDesc,
+          image: ""
+        });
+      }
+
+      const provider = localStorage.getItem("ai_provider") === "gemini"
+        ? "gemini"
+        : "pollinations";
+
+      const oldTemp = Number(localStorage.getItem("ai_temp") || "1");
+      const oldMaxTok = Number(localStorage.getItem("ai_maxtok") || "0");
+
+      legacy = {
+        settings: {
+          ...defaults,
+          provider,
+          key: localStorage.getItem("ai_key") || "",
+          model: localStorage.getItem("ai_model") ||
+            (provider === "gemini" ? "gemini-2.5-flash" : "openai"),
+          name: localStorage.getItem("ai_name") || "Ассистент",
+          persona: localStorage.getItem("ai_persona") || "",
+          temp: Number.isFinite(oldTemp) ? oldTemp : 1,
+          maxTok: Number.isFinite(oldMaxTok) ? oldMaxTok : 0,
+          mode: localStorage.getItem("ai_roleplay") === "1" && oldRoles.length
+            ? "role"
+            : "normal",
+          selectedRoleId: oldRoles.length ? oldRoles[0].id : ""
+        },
+        chats: oldChats,
+        roles: oldRoles,
+        currentId: localStorage.getItem("ai_current") || ""
+      };
+    }
+  } catch (error) {
+    console.warn("Старые данные недоступны:", error);
+  }
+
+  await dbWrite({
+    ...(legacy || {}),
+    migrationChecked: true
+  });
+
+  if (legacy) notify("Данные старой версии перенесены в IndexedDB.");
+}
+
+/* ==================== Общие функции ==================== */
+
+function currentChat() {
+  return chats.find(chat => chat.id === currentId) || null;
+}
+
+function selectedRole() {
+  return roles.find(role => role.id === S.selectedRoleId) || null;
+}
+
+function activeRole() {
+  return S.mode === "role" ? selectedRole() : null;
+}
+
+function assistantName() {
+  const role = activeRole();
+  return role ? role.name : S.name;
+}
+
+function setAvatar(element, image, fallback) {
+  element.replaceChildren();
+
+  if (image) {
+    const img = document.createElement("img");
+    img.src = image;
+    img.alt = "";
+    element.appendChild(img);
+  } else {
+    element.textContent = fallback || "AI";
+  }
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function openModal(id) {
+  $(id).classList.add("open");
+}
+
+function closeModal(id) {
+  $(id).classList.remove("open");
+}
+
+/* ==================== Чаты ==================== */
+
+async function newChat(focus = true) {
+  const chat = {
+    id: uid("chat"),
+    title: "Новый чат",
+    created: Date.now(),
+    messages: []
+  };
+
+  chats.unshift(chat);
+  currentId = chat.id;
+
+  await persist({ chats, currentId });
+  renderChatList();
+  renderChat();
+
+  if (focus) $("userInput").focus();
+  $("sidebar").classList.remove("open");
+}
+
+async function openChat(id) {
+  currentId = id;
+  await persist({ currentId });
+  renderChatList();
+  renderChat();
+  $("sidebar").classList.remove("open");
+}
+
+async function deleteChat(id) {
+  if (!confirm("Удалить этот чат?")) return;
+
+  chats = chats.filter(chat => chat.id !== id);
+
+  if (currentId === id) {
+    currentId = chats.length ? chats[0].id : "";
+  }
+
+  if (!chats.length) {
+    await newChat(false);
+    return;
+  }
+
+  await persist({ chats, currentId });
+  renderChatList();
+  renderChat();
+}
+
+function renderChatList() {
+  const list = $("chatList");
+  list.replaceChildren();
+
+  for (const chat of chats) {
+    const item = document.createElement("div");
+    item.className = "chat-item" +
+      (chat.id === currentId ? " active" : "");
+    item.setAttribute("role", "button");
+    item.tabIndex = 0;
+
+    const title = document.createElement("span");
+    title.className = "chat-item-title";
+    title.textContent = chat.title || "Новый чат";
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "icon-button chat-delete";
+    del.textContent = "×";
+    del.title = "Удалить чат";
+    del.setAttribute("aria-label", "Удалить чат");
+
+    item.addEventListener("click", () => openChat(chat.id));
+    item.addEventListener("keydown", event => {
+      if (event.target === item &&
+          (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        openChat(chat.id);
+      }
+    });
+
+    del.addEventListener("click", event => {
+      event.stopPropagation();
+      deleteChat(chat.id);
+    });
+
+    item.append(title, del);
+    list.appendChild(item);
+  }
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatText(value) {
+  return escapeHtml(value)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+}
+
+function appendMessage(message, typing = false) {
+  const row = document.createElement("div");
+  row.className = "msg-row " + message.role;
+
+  const avatar = document.createElement("div");
+  avatar.className = "avatar " + message.role;
+
+  if (message.role === "user") {
+    setAvatar(avatar, "", "Я");
+  } else {
+    // У новых сообщений сохраняется изображение роли на момент ответа.
+    const image = typeof message.avatar === "string"
+      ? message.avatar
+      : "";
+    setAvatar(avatar, image, "AI");
+  }
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble " + message.role +
+    (typing ? " typing" : "");
+
+  if (typing) {
+    bubble.textContent = "Ассистент отвечает…";
+  } else if (message.role === "bot") {
+    bubble.innerHTML = formatText(message.content);
+  } else {
+    bubble.textContent = message.content;
+  }
+
+  row.append(avatar, bubble);
+  $("chatArea").appendChild(row);
+  return row;
+}
+
+function renderHeader() {
+  const role = activeRole();
+  $("assistantTitle").textContent = role ? role.name : S.name;
+  $("assistantSub").textContent = role
+    ? "Ролевой режим"
+    : "Обычный режим";
+
+  setAvatar($("topAvatar"), role ? role.image : "", "AI");
+}
+
+function renderChat() {
+  const area = $("chatArea");
+  area.replaceChildren();
+  renderHeader();
+
+  const chat = currentChat();
+
+  if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) {
+    const greeting = document.createElement("div");
+    greeting.className = "greeting";
+
+    const title = document.createElement("h2");
+    title.className = "accent";
+    title.textContent = assistantName();
+
+    const text = document.createElement("p");
+    text.textContent = "Начните диалог или выберите другую роль над чатом.";
+
+    greeting.append(title, text);
+    area.appendChild(greeting);
+    return;
+  }
+
+  chat.messages.forEach(message => appendMessage(message));
+  area.scrollTop = area.scrollHeight;
+}
+
+/* ==================== Быстрый выбор ==================== */
+
+function renderQuickControls() {
+  const select = $("quickRoleSelect");
+  select.replaceChildren();
+
+  if (!roles.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Нет сохранённых ролей";
+    select.appendChild(option);
+  } else {
+    for (const role of roles) {
+      const option = document.createElement("option");
+      option.value = role.id;
+      option.textContent = role.name;
+      select.appendChild(option);
+    }
+  }
+
+  $("modeSelect").value = S.mode;
+  select.value = S.selectedRoleId;
+  select.disabled = !roles.length;
+  renderHeader();
+}
+
+$("modeSelect").addEventListener("change", async event => {
+  const mode = event.target.value;
+
+  if (mode === "role" && !roles.length) {
+    S.mode = "normal";
+    renderQuickControls();
+    notify("Сначала создайте или импортируйте роль.");
+    openRoles();
+    return;
+  }
+
+  if (mode === "role" && !selectedRole()) {
+    S.selectedRoleId = roles[0].id;
+  }
+
+  S.mode = mode;
+  await persist({ settings: S });
+  renderQuickControls();
+  renderChat();
+});
+
+$("quickRoleSelect").addEventListener("change", async event => {
+  S.selectedRoleId = event.target.value;
+  S.mode = "role";
+
+  await persist({ settings: S });
+  renderQuickControls();
+  renderChat();
+});
+
+/* ==================== Настройки ==================== */
+
+function openSettings() {
+  $("providerSel").value = S.provider;
+  $("keyInput").value = S.key;
+  $("modelInput").value = S.model;
+  $("nameInput").value = S.name;
+  $("personaInput").value = S.persona;
+  $("tempRange").value = S.temp;
+  $("tempVal").textContent = Number(S.temp).toFixed(1);
+  $("tokInput").value = S.maxTok;
+
+  openModal("settingsModal");
+}
+
+$("providerSel").addEventListener("change", event => {
+  $("modelInput").value = event.target.value === "gemini"
+    ? "gemini-2.5-flash"
+    : "openai";
+});
+
+$("tempRange").addEventListener("input", event => {
+  $("tempVal").textContent = Number(event.target.value).toFixed(1);
+});
+
+$("saveSettingsBtn").addEventListener("click", async () => {
+  const provider = $("providerSel").value;
+  const maxTok = Number($("tokInput").value);
+
+  if (!Number.isInteger(maxTok) || maxTok < 0) {
+    notify("Максимум токенов должен быть целым числом от 0.");
+    return;
+  }
+
+  S = {
+    ...S,
+    provider,
+    key: $("keyInput").value.trim(),
+    model: $("modelInput").value.trim() ||
+      (provider === "gemini" ? "gemini-2.5-flash" : "openai"),
+    name: $("nameInput").value.trim() || "Ассистент",
+    persona: $("personaInput").value.trim(),
+    temp: Number($("tempRange").value),
+    maxTok
+  };
+
+  if (await persist({ settings: S })) {
+    closeModal("settingsModal");
+    renderChat();
+    notify("Настройки сохранены.");
+  }
+});
+
+/* ==================== Управление ролями ==================== */
+
+function renderRolePreview() {
+  setAvatar($("rolePreview"), editingImage, "AI");
+}
+
+function renderRolesList() {
+  const list = $("rolesList");
+  list.replaceChildren();
+
+  if (!roles.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Ролей пока нет. Создайте первую или импортируйте JSON.";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const role of roles) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "role-item" +
+      (role.id === editingRoleId ? " active" : "");
+
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    setAvatar(avatar, role.image, "AI");
+
+    const name = document.createElement("span");
+    name.textContent = role.name;
+
+    button.append(avatar, name);
+    button.addEventListener("click", () => editRole(role.id));
+    list.appendChild(button);
+  }
+}
+
+function editRole(id) {
+  const role = roles.find(item => item.id === id);
+
+  editingRoleId = role ? role.id : "";
+  editingImage = role ? role.image : "";
+
+  $("roleNameInput").value = role ? role.name : "";
+  $("roleDescInput").value = role ? role.description : "";
+  $("roleImageInput").value = "";
+  $("deleteRoleBtn").disabled = !role;
+
+  renderRolePreview();
+  renderRolesList();
+}
+
+function openRoles() {
+  editRole(S.selectedRoleId || (roles[0] && roles[0].id) || "");
+  openModal("rolesModal");
+}
+
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("Выберите файл изображения."));
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      reject(new Error("Изображение должно быть не больше 3 МБ."));
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+
+      // SVG не принимается: используются обычные растровые изображения.
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(dataUrl)) {
+        reject(new Error("Поддерживаются PNG, JPEG, WebP и GIF."));
+        return;
+      }
+
+      resolve(dataUrl);
+    };
+
+    reader.onerror = () => reject(new Error("Не удалось прочитать изображение."));
+    reader.readAsDataURL(file);
+  });
+}
+
+$("roleImageInput").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    editingImage = await readImage(file);
+    renderRolePreview();
+  } catch (error) {
+    notify(error.message);
+    event.target.value = "";
+  }
+});
+
+$("removeImageBtn").addEventListener("click", () => {
+  editingImage = "";
+  $("roleImageInput").value = "";
+  renderRolePreview();
+});
+
+$("saveRoleBtn").addEventListener("click", async () => {
+  const name = $("roleNameInput").value.trim();
+  const description = $("roleDescInput").value.trim();
+
+  if (!name) {
+    notify("Укажите имя персонажа.");
+    return;
+  }
+
+  const role = {
+    id: editingRoleId || uid("role"),
+    name,
+    description,
+    image: editingImage
+  };
+
+  const index = roles.findIndex(item => item.id === role.id);
+
+  if (index >= 0) {
+    roles[index] = role;
+  } else {
+    roles.push(role);
+  }
+
+  editingRoleId = role.id;
+
+  if (!S.selectedRoleId) {
+    S.selectedRoleId = role.id;
+  }
+
+  if (await persist({ roles, settings: S })) {
+    renderRolesList();
+    renderQuickControls();
+    renderChat();
+    $("deleteRoleBtn").disabled = false;
+    notify("Роль сохранена.");
+  }
+});
+
+$("deleteRoleBtn").addEventListener("click", async () => {
+  if (!editingRoleId || !confirm("Удалить эту роль?")) return;
+
+  roles = roles.filter(role => role.id !== editingRoleId);
+
+  if (S.selectedRoleId === editingRoleId) {
+    S.selectedRoleId = roles.length ? roles[0].id : "";
+  }
+
+  if (!roles.length) {
+    S.mode = "normal";
+  }
+
+  await persist({ roles, settings: S });
+  editRole(S.selectedRoleId);
+  renderQuickControls();
+  renderChat();
+  notify("Роль удалена.");
+});
+
+/* ==================== Импорт и экспорт ролей ==================== */
+
+$("exportRolesBtn").addEventListener("click", () => {
+  if (!roles.length) {
+    notify("Нет ролей для экспорта.");
+    return;
+  }
+
+  const data = {
+    format: "hencore-ai-roles",
+    version: 1,
+    roles: roles.map(role => ({
+      name: role.name,
+      description: role.description,
+      image: role.image
+    }))
+  };
+
+  downloadFile(
+    "hencore-roles.json",
+    JSON.stringify(data, null, 2),
+    "application/json;charset=utf-8"
+  );
+});
+
+$("importRolesBtn").addEventListener("click", () => {
+  $("importRolesInput").click();
+});
+
+$("importRolesInput").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+
+  if (!file) return;
+
+  if (file.size > MAX_IMPORT_BYTES) {
+    notify("Файл импорта должен быть не больше 15 МБ.");
+    return;
+  }
+
+  try {
+    const data = JSON.parse(await file.text());
+
+    if (!data || data.format !== "hencore-ai-roles" ||
+        data.version !== 1 || !Array.isArray(data.roles)) {
+      throw new Error("Неподдерживаемый формат файла ролей.");
+    }
+
+    if (!data.roles.length || data.roles.length > 100) {
+      throw new Error("Файл должен содержать от 1 до 100 ролей.");
+    }
+
+    const imported = data.roles.map(item => {
+      if (!item || typeof item.name !== "string" ||
+          !item.name.trim() || item.name.length > 100 ||
+          typeof item.description !== "string" ||
+          item.description.length > 50000 ||
+          typeof item.image !== "string") {
+        throw new Error("Некорректные данные роли.");
+      }
+
+      if (item.image &&
+          (!/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\r\n]+$/i
+            .test(item.image) ||
+           item.image.length > 4.2 * 1024 * 1024)) {
+        throw new Error("Некорректное или слишком большое изображение роли.");
+      }
+
+      return {
+        id: uid("role"),
+        name: item.name.trim(),
+        description: item.description,
+        image: item.image
+      };
+    });
+
+    const nextRoles = roles.concat(imported);
+    const nextSettings = {
+      ...S,
+      selectedRoleId: S.selectedRoleId || imported[0].id
+    };
+
+    // Сначала записываем, затем обновляем состояние интерфейса.
+    if (!await persist({ roles: nextRoles, settings: nextSettings })) return;
+
+    roles = nextRoles;
+    S = nextSettings;
+
+    editRole(imported[0].id);
+    renderQuickControls();
+    renderChat();
+    notify("Импортировано ролей: " + imported.length);
+  } catch (error) {
+    notify("Ошибка импорта: " + error.message);
+  }
+});
+
+/* ==================== Запросы к ИИ ==================== */
+
+function buildSystemPrompt(settings, role) {
+  const parts = [];
+
+  if (role) {
+    parts.push(
+      "Ты играешь роль персонажа по имени «" + role.name + "»."
+    );
+
+    if (role.description) parts.push(role.description);
+
+    parts.push(
+      "Отвечай от имени персонажа, придерживаясь его характера и манеры речи."
+    );
+  } else {
+    parts.push("Твоё имя — " + settings.name + ".");
+  }
+
+  if (settings.persona) parts.push(settings.persona);
+  return parts.join(" ");
+}
+
+async function getAIResponse(messages, settings, role) {
+  const system = buildSystemPrompt(settings, role);
+
+  if (settings.provider === "pollinations") {
+    const apiMessages = [];
+
+    if (system) {
+      apiMessages.push({ role: "system", content: system });
+    }
+
+    for (const message of messages) {
+      apiMessages.push({
+        role: message.role === "bot" ? "assistant" : "user",
+        content: message.content
+      });
+    }
+
+    const body = {
+      model: settings.model || "openai",
+      messages: apiMessages,
+      temperature: settings.temp
+    };
+
+    if (settings.maxTok > 0) body.max_tokens = settings.maxTok;
+
+    const response = await fetch(POLL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (_) {
+      throw new Error("Сервис вернул ответ не в формате JSON.");
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        "Ошибка Pollinations " + response.status + ": " +
+        (data.error?.message || "проверьте доступность сервиса и лимиты.")
+      );
+    }
+
+    const answer = data.choices?.[0]?.message?.content;
+
+    if (typeof answer !== "string" || !answer.trim()) {
+      throw new Error("Сервис вернул пустой ответ.");
+    }
+
+    return answer.trim();
+  }
+
+  if (!settings.key) {
+    throw new Error("Укажите API-ключ Gemini в настройках.");
+  }
+
+  const body = {
+    contents: messages.map(message => ({
+      role: message.role === "bot" ? "model" : "user",
+      parts: [{ text: message.content }]
+    })),
+    generationConfig: {
+      temperature: settings.temp
+    }
+  };
+
+  if (settings.maxTok > 0) {
+    body.generationConfig.maxOutputTokens = settings.maxTok;
+  }
+
+  if (system) {
+    body.systemInstruction = { parts: [{ text: system }] };
+  }
+
+  const model = encodeURIComponent(settings.model || "gemini-2.5-flash");
+
+  const response = await fetch(
+    GEMINI_URL + "/" + model + ":generateContent",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": settings.key
+      },
+      body: JSON.stringify(body)
+    }
+  );
+
+  let data;
+  try {
+    data = await response.json();
+  } catch (_) {
+    throw new Error("Gemini вернул ответ не в формате JSON.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      "Ошибка Gemini " + response.status + ": " +
+      (data.error?.message || "запрос не выполнен.")
+    );
+  }
+
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const answer = parts
+    .filter(part => typeof part.text === "string")
+    .map(part => part.text)
+    .join("")
+    .trim();
+
+  if (!answer) {
+    throw new Error("Gemini вернул пустой ответ.");
+  }
+
+  return answer;
+}
+
+async function sendMessage(text) {
+  if (busy) return;
+
+  let chat = currentChat();
+
+  if (!chat) {
+    await newChat(false);
+    chat = currentChat();
+  }
+
+  const chatId = chat.id;
+  const settingsSnapshot = { ...S };
+  const roleSnapshot = activeRole() ? { ...activeRole() } : null;
+
+  chat.messages.push({ role: "user", content: text });
+
+  if (chat.title === "Новый чат") {
+    chat.title = text.length > 38 ? text.slice(0, 38) + "…" : text;
+  }
+
+  busy = true;
+  $("sendBtn").disabled = true;
+
+  await persist({ chats });
+  renderChatList();
+  renderChat();
+
+  if (currentId === chatId) {
+    appendMessage({ role: "bot", content: "" }, true);
+    $("chatArea").scrollTop = $("chatArea").scrollHeight;
+  }
+
+  try {
+    const history = chat.messages.map(message => ({
+      role: message.role,
+      content: message.content
+    }));
+
+    const answer = await getAIResponse(
+      history,
+      settingsSnapshot,
+      roleSnapshot
+    );
+
+    // Если чат был удалён во время запроса, не возвращаем его обратно.
+    const target = chats.find(item => item.id === chatId);
+
+    if (target) {
+      target.messages.push({
+        role: "bot",
+        content: answer,
+        avatar: roleSnapshot ? roleSnapshot.image : "",
+        author: roleSnapshot ? roleSnapshot.name : settingsSnapshot.name
+      });
+
+      await persist({ chats });
+    }
+  } catch (error) {
+    console.error(error);
+    notify("Не удалось получить ответ: " + error.message);
+  } finally {
+    busy = false;
+    $("sendBtn").disabled = false;
+
+    if (currentId === chatId) renderChat();
+  }
+}
+
+/* ==================== События интерфейса ==================== */
+
+$("inputForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const input = $("userInput");
+  const message = input.value.trim();
+
+  if (!message || busy) return;
+
+  input.value = "";
+  input.style.height = "auto";
+  sendMessage(message);
+});
+
+$("userInput").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $("inputForm").requestSubmit();
+  }
+});
+
+$("userInput").addEventListener("input", event => {
+  event.target.style.height = "auto";
+  event.target.style.height =
+    Math.min(event.target.scrollHeight, 160) + "px";
+});
+
+$("newChatBtn").addEventListener("click", () => newChat());
+$("burgerBtn").addEventListener("click", () => {
+  $("sidebar").classList.toggle("open");
+});
+
+$("settingsBtn").addEventListener("click", openSettings);
+$("topSettingsBtn").addEventListener("click", openSettings);
+$("closeSettingsBtn").addEventListener("click", () => {
+  closeModal("settingsModal");
+});
+$("cancelSettingsBtn").addEventListener("click", () => {
+  closeModal("settingsModal");
+});
+
+$("openRolesBtn").addEventListener("click", openRoles);
+$("closeRolesBtn").addEventListener("click", () => {
+  closeModal("rolesModal");
+});
+$("newRoleBtn").addEventListener("click", () => editRole(""));
+
+for (const id of ["settingsModal", "rolesModal"]) {
+  $(id).addEventListener("click", event => {
+    if (event.target === $(id)) closeModal(id);
+  });
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeModal("settingsModal");
+    closeModal("rolesModal");
+    $("sidebar").classList.remove("open");
+  }
+});
+
+$("downloadBtn").addEventListener("click", () => {
+  const chat = currentChat();
+
+  if (!chat || !chat.messages.length) {
+    notify("Чат пуст — скачивать нечего.");
+    return;
+  }
+
+  let text = "Чат: " + chat.title + "\n";
+  text += "Дата: " + new Date(chat.created).toLocaleString("ru-RU") + "\n\n";
+
+  for (const message of chat.messages) {
+    const author = message.role === "user"
+      ? "Вы"
+      : (message.author || "Ассистент");
+
+    text += author + ": " + message.content + "\n\n";
+  }
+
+  downloadFile(
+    "chat_" + new Date(chat.created).toISOString().slice(0, 10) + ".txt",
+    text,
+    "text/plain;charset=utf-8"
+  );
+});
+
+/* ==================== Запуск ==================== */
+
+async function init() {
+  try {
+    if (!window.indexedDB) {
+      throw new Error("IndexedDB не поддерживается этим браузером.");
+    }
+
+    db = await openDatabase();
+
+    db.onversionchange = () => {
+      db.close();
+      notify("База данных обновлена в другой вкладке. Перезагрузите страницу.");
+    };
+
+    await migrateLegacy();
+
+    const [savedSettings, savedChats, savedRoles, savedCurrentId] =
+      await Promise.all([
+        dbGet("settings"),
+        dbGet("chats"),
+        dbGet("roles"),
+        dbGet("currentId")
+      ]);
+
+    S = { ...defaults, ...(savedSettings || {}) };
+    chats = Array.isArray(savedChats) ? savedChats : [];
+    roles = Array.isArray(savedRoles) ? savedRoles : [];
+    currentId = savedCurrentId || "";
+
+    if (!roles.some(role => role.id === S.selectedRoleId)) {
+      S.selectedRoleId = roles.length ? roles[0].id : "";
+    }
+
+    if (S.mode === "role" && !roles.length) {
+      S.mode = "normal";
+    }
+
+    if (!chats.some(chat => chat.id === currentId)) {
+      currentId = chats.length ? chats[0].id : "";
+    }
+
+    if (!chats.length) {
+      await newChat(false);
+    } else {
+      renderChatList();
+      renderChat();
+    }
+
+    renderQuickControls();
+  } catch (error) {
+    console.error(error);
+
+    $("chatArea").textContent =
+      "Не удалось открыть IndexedDB: " + error.message +
+      ". Проверьте настройки браузера и попробуйте открыть страницу " +
+      "через локальный веб-сервер.";
+
+    $("sendBtn").disabled = true;
+    notify("Хранилище недоступно. Работа приложения остановлена.");
+  }
+}
+
+init();
+</script>
+</body>
+</html>

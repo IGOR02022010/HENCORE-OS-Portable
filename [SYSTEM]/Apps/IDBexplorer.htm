@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IDB Explorer</title>
+
+  <link rel="stylesheet" href="ScroBaApp.css">
+
+  <!-- Пиши код ниже до второго примичания!!! -->
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --surface2: #0f3460;
+      --accent: rgba(255, 102, 0, 0.7);
+      --accent2: rgba(255, 102, 0, 0.5);
+      --text: #eaeaea;
+      --text-dim: #aab3c4;
+      --border: #2a2a4a;
+      --success: #4ade80;
+      --danger: #fb7185;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .topbar,
+    .toolbar,
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .topbar {
+      flex-wrap: wrap;
+    }
+
+    .search {
+      flex: 1;
+      min-width: 160px;
+      max-width: 400px;
+    }
+
+    .search input,
+    .modal input,
+    .modal textarea {
+      width: 100%;
+      padding: 9px 12px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .search input:focus,
+    .modal input:focus,
+    .modal textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .storage-info {
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .toolbar {
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface2);
+      cursor: pointer;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      background: var(--accent2);
+      border-color: var(--accent);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn.danger:hover {
+      background: #a92f42;
+    }
+
+    .btn[hidden] {
+      display: none;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .view-toggle {
+      display: flex;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .view-toggle button {
+      padding: 7px 11px;
+      color: var(--text-dim);
+      background: var(--surface2);
+      border: 0;
+      cursor: pointer;
+    }
+
+    .view-toggle button.active {
+      color: white;
+      background: var(--accent);
+    }
+
+    .breadcrumbs {
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .crumb {
+      padding: 3px 6px;
+      color: var(--text-dim);
+      background: transparent;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .crumb:hover {
+      color: var(--text);
+      background: var(--surface2);
+    }
+
+    .crumb.current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .layout {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding: 12px 8px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+    }
+
+    .sidebar-section {
+      margin-bottom: 18px;
+    }
+
+    .sidebar-section h3 {
+      margin: 0;
+      padding: 0 10px 6px;
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .sidebar-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .sidebar-item:hover {
+      background: var(--surface2);
+    }
+
+    .sidebar-item.active {
+      background: var(--accent2);
+    }
+
+    .count {
+      margin-left: auto;
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .main {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .file-area {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 16px;
+    }
+
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .file-card {
+      position: relative;
+      min-width: 0;
+      padding: 14px 10px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .file-card:hover,
+    .file-card.selected {
+      border-color: var(--accent);
+    }
+
+    .file-card.selected,
+    .file-row.selected {
+      background: rgba(255, 102, 0, 0.12);
+    }
+
+    .file-card .icon {
+      margin-bottom: 8px;
+      font-size: 40px;
+      line-height: 1;
+    }
+
+    .file-card .name {
+      overflow-wrap: anywhere;
+      font-size: 12px;
+    }
+
+    .file-card .meta {
+      margin-top: 4px;
+      color: var(--text-dim);
+      font-size: 10px;
+    }
+
+    .file-card .checkbox {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      color: white;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .file-card.selected .checkbox {
+      background: var(--accent);
+    }
+
+    .preview-img {
+      width: 100%;
+      height: 80px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 8px 12px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .file-row:hover {
+      background: var(--surface);
+    }
+
+    .file-row.selected {
+      border-color: var(--accent);
+    }
+
+    .file-row .icon {
+      width: 30px;
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 22px;
+    }
+
+    .file-row .name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .file-row .meta {
+      color: var(--text-dim);
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .file-row .size {
+      width: 80px;
+      text-align: right;
+    }
+
+    .file-row .date {
+      width: 120px;
+      text-align: right;
+    }
+
+    .preview-thumb {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 4px;
+      object-fit: cover;
+    }
+
+    .drag-overlay {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      background: rgba(83, 52, 131, 0.65);
+      border: 3px dashed var(--accent);
+      font-size: 22px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .drag-overlay.active {
+      display: flex;
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    .empty-state .icon {
+      margin-bottom: 16px;
+      font-size: 64px;
+      opacity: 0.5;
+    }
+
+    .ctx-menu {
+      position: fixed;
+      z-index: 1000;
+      display: none;
+      min-width: 190px;
+      max-height: calc(100vh - 16px);
+      overflow-y: auto;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .ctx-menu.show {
+      display: block;
+    }
+
+    .ctx-item {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      color: var(--text);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .ctx-item:hover,
+    .ctx-item:focus-visible {
+      background: var(--surface2);
+    }
+
+    .ctx-item.danger {
+      color: var(--danger);
+    }
+
+    .ctx-divider {
+      height: 1px;
+      margin: 4px 8px;
+      background: var(--border);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      z-index: 2000;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal {
+      width: min(520px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal h2 {
+      margin: 0 0 16px;
+      overflow-wrap: anywhere;
+      font-size: 18px;
+    }
+
+    .modal input,
+    .modal textarea {
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .modal textarea {
+      resize: vertical;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .info-row span:first-child {
+      color: var(--text-dim);
+    }
+
+    .info-row span:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    .preview-container {
+      text-align: center;
+    }
+
+    .preview-container img,
+    .preview-container video {
+      max-width: 100%;
+      max-height: 55vh;
+      border-radius: 8px;
+    }
+
+    .preview-container audio {
+      width: 100%;
+    }
+
+    .text-preview {
+      max-height: 50vh;
+      overflow: auto;
+      padding: 16px;
+      color: var(--text);
+      background: var(--bg);
+      border-radius: 8px;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: monospace;
+      font-size: 13px;
+      user-select: text;
+    }
+
+    .toast-container {
+      position: fixed;
+      z-index: 3000;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      max-width: min(350px, calc(100vw - 40px));
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+
+    .toast.success {
+      border-left-color: var(--success);
+    }
+
+    .toast.error {
+      border-left-color: var(--danger);
+    }
+
+    .loading {
+      position: fixed;
+      z-index: 4000;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .loading.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .layout {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        display: flex;
+        width: 100%;
+        gap: 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 6px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sidebar-section {
+        display: contents;
+      }
+
+      .sidebar-section h3 {
+        display: none;
+      }
+
+      .sidebar-item {
+        width: auto;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+
+      .file-grid {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      }
+
+      .file-row .date {
+        display: none;
+      }
+
+      .storage-info {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="search">
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Поиск файлов и папок..."
+        aria-label="Поиск файлов и папок"
+      >
+    </div>
+
+    <div class="storage-info" id="storageInfo">Загрузка…</div>
+    <div class="storage-info" id="storageQuota"></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="uploadBtn" type="button">Загрузить</button>
+    <button class="btn" id="newFolderBtn" type="button">Новая папка</button>
+    <button class="btn" id="newFileBtn" type="button">Новый файл</button>
+    <button class="btn" id="downloadBtn" type="button" hidden>Скачать</button>
+    <button class="btn" id="restoreBtn" type="button" hidden>Восстановить</button>
+    <button class="btn danger" id="deleteBtn" type="button" hidden>Удалить</button>
+
+    <div class="spacer"></div>
+
+    <div class="view-toggle" aria-label="Вид файлов">
+      <button id="gridBtn" type="button" title="Сетка">▦</button>
+      <button id="listBtn" type="button" title="Список">☰</button>
+    </div>
+  </div>
+
+  <nav class="breadcrumbs" id="breadcrumbs" aria-label="Текущий путь"></nav>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h3>Навигация</h3>
+        <button class="sidebar-item" data-filter="home" type="button">🏠 Главная</button>
+        <button class="sidebar-item" data-filter="all" type="button">📄 Все файлы</button>
+        <button class="sidebar-item" data-filter="images" type="button">🖼️ Изображения</button>
+        <button class="sidebar-item" data-filter="documents" type="button">📄 Документы</button>
+        <button class="sidebar-item" data-filter="media" type="button">🎬 Медиа</button>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Корзина</h3>
+        <button class="sidebar-item" data-filter="trash" type="button">
+          🗑️ Корзина
+          <span class="count" id="trashCount">0</span>
+        </button>
+        <button class="sidebar-item" id="emptyTrashBtn" type="button">
+          Очистить корзину
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Импорт / экспорт</h3>
+        <button class="sidebar-item" id="exportBtn" type="button">
+          Скачать всё (JSON)
+        </button>
+        <button class="sidebar-item" id="importBtn" type="button">
+          Восстановить из JSON
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="file-area" id="fileArea">
+        <div class="drag-overlay" id="dragOverlay">
+          Отпустите файлы для загрузки
+        </div>
+        <div id="fileContainer"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="ctx-menu" id="ctxMenu" role="menu"></div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalContent" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div class="loading" id="loading" aria-label="Загрузка">
+    <div class="spinner"></div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <input type="file" id="fileInput" multiple hidden>
+  <input type="file" id="importInput" accept=".json,application/json" hidden>
+
+  <script>
+    "use strict";
+
+    const DB_NAME = "FileVaultDB";
+    const DB_VERSION = 1;
+    const STORE = "files";
+
+    let db = null;
+    let currentPath = [];
+    let currentView = "list";
+    let currentFilter = null;
+    let selectedIds = new Set();
+    let allFilesCache = [];
+    let visibleItems = [];
+    let clipboard = { ids: [], action: null };
+    let renderVersion = 0;
+    let thumbnailUrls = [];
+    let modalUrls = [];
+
+    const $ = id => document.getElementById(id);
+
+    function uid() {
+      if (window.crypto && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+
+      return Date.now().toString(36) +
+        Math.random().toString(36).slice(2) +
+        Math.random().toString(36).slice(2);
+    }
+
+    function toast(message, type = "info") {
+      const element = document.createElement("div");
+      element.className = "toast " + type;
+      element.textContent = String(message);
+      $("toastContainer").appendChild(element);
+
+      setTimeout(() => element.remove(), 4000);
+    }
+
+    function reportError(error) {
+      console.error(error);
+
+      const message = error && error.message
+        ? error.message
+        : String(error);
+
+      toast("Ошибка: " + message, "error");
+    }
+
+    function run(action) {
+      return Promise.resolve()
+        .then(action)
+        .catch(reportError);
+    }
+
+    function showLoading(show) {
+      $("loading").classList.toggle("show", show);
+    }
+
+    async function withLoading(action) {
+      showLoading(true);
+
+      try {
+        return await action();
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("IndexedDB не поддерживается браузером."));
+          return;
+        }
+
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = event => {
+          const database = event.target.result;
+
+          if (!database.objectStoreNames.contains(STORE)) {
+            const store = database.createObjectStore(STORE, { keyPath: "id" });
+
+            store.createIndex("parentId", "parentId", { unique: false });
+            store.createIndex("name", "name", { unique: false });
+            store.createIndex("type", "type", { unique: false });
+            store.createIndex("trashed", "trashed", { unique: false });
+          }
+        };
+
+        request.onsuccess = () => {
+          const database = request.result;
+
+          database.onversionchange = () => {
+            database.close();
+            toast(
+              "База данных открыта в другой версии. Перезагрузите страницу.",
+              "error"
+            );
+          };
+
+          resolve(database);
+        };
+
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => {
+          toast(
+            "Открытие базы заблокировано. Закройте другие вкладки приложения.",
+            "error"
+          );
+        };
+      });
+    }
+
+    function dbAll() {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE, "readonly");
+        const request = transaction.objectStore(STORE).getAll();
+
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+        transaction.onabort = () => reject(transaction.error || new Error("Транзакция отменена."));
+      });
+    }
+
+    function dbGet(id) {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE, "readonly");
+        const request = transaction.objectStore(STORE).get(id);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        transaction.onabort = () => reject(transaction.error || new Error("Транзакция отменена."));
+      });
+    }
+
+    /*
+      Все изменения одной операции записываются в одной транзакции.
+      Promise завершается только после подтверждения транзакции,
+      а не после успеха отдельного запроса.
+    */
+    function dbWrite({ add = [], put = [], remove = [] }) {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE, "readwrite");
+        const store = transaction.objectStore(STORE);
+
+        for (const item of add) {
+          store.add(item);
+        }
+
+        for (const item of put) {
+          store.put(item);
+        }
+
+        for (const id of remove) {
+          store.delete(id);
+        }
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error || new Error("Ошибка записи в IndexedDB."));
+        transaction.onabort = () => reject(transaction.error || new Error("Транзакция отменена."));
+      });
+    }
+
+    function formatSize(value) {
+      const bytes = Number(value);
+
+      if (!Number.isFinite(bytes) || bytes <= 0) {
+        return "0 Б";
+      }
+
+      const units = ["Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ"];
+      const index = Math.min(
+        Math.floor(Math.log(bytes) / Math.log(1024)),
+        units.length - 1
+      );
+
+      return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) +
+        " " + units[index];
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) return "—";
+
+      return date.toLocaleString("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function extension(name) {
+      const text = String(name || "");
+      const index = text.lastIndexOf(".");
+      return index >= 0 ? text.slice(index + 1).toLowerCase() : "";
+    }
+
+    function isImage(name) {
+      return ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico"]
+        .includes(extension(name));
+    }
+
+    function isVideo(name) {
+      return ["mp4", "avi", "mov", "mkv", "webm"]
+        .includes(extension(name));
+    }
+
+    function isAudio(name) {
+      return ["mp3", "wav", "ogg", "flac", "m4a"]
+        .includes(extension(name));
+    }
+
+    function isText(name) {
+      return [
+        "txt", "md", "json", "csv", "xml", "html", "css", "js", "log",
+        "py", "java", "c", "cpp", "h", "rb", "go", "rs", "ts", "jsx",
+        "tsx", "sh", "bat", "yaml", "yml", "toml", "ini", "conf"
+      ].includes(extension(name));
+    }
+
+    function fileCategory(name) {
+      if (isImage(name)) return "images";
+      if (isVideo(name) || isAudio(name)) return "media";
+
+      if (
+        isText(name) ||
+        ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"]
+          .includes(extension(name))
+      ) {
+        return "documents";
+      }
+
+      return "other";
+    }
+
+    function fileIcon(item) {
+      if (item.type === "folder") return "📁";
+      if (isImage(item.name)) return "🖼️";
+      if (isVideo(item.name)) return "🎬";
+      if (isAudio(item.name)) return "🎵";
+
+      const ext = extension(item.name);
+
+      if (ext === "pdf") return "📕";
+      if (["doc", "docx"].includes(ext)) return "📘";
+      if (["xls", "xlsx"].includes(ext)) return "📗";
+      if (["ppt", "pptx"].includes(ext)) return "📙";
+      if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) return "🗜️";
+
+      return "📄";
+    }
+
+    function revokeUrls(urls) {
+      for (const url of urls) {
+        URL.revokeObjectURL(url);
+      }
+
+      urls.length = 0;
+    }
+
+    function mapItems(items) {
+      return new Map(items.map(item => [item.id, item]));
+    }
+
+    /*
+      Возвращает true, если сам элемент или любой его родитель
+      находится в корзине. Защита от циклов также не даёт зависнуть
+      на повреждённой импортированной структуре.
+    */
+    function isEffectivelyTrashed(item, byId) {
+      const seen = new Set();
+      let current = item;
+
+      while (current) {
+        if (seen.has(current.id)) return true;
+        seen.add(current.id);
+
+        if (current.trashed) return true;
+        current = current.parentId ? byId.get(current.parentId) : null;
+      }
+
+      return false;
+    }
+
+    function hasTrashedAncestor(item, byId) {
+      const seen = new Set([item.id]);
+      let parentId = item.parentId;
+
+      while (parentId) {
+        if (seen.has(parentId)) return true;
+        seen.add(parentId);
+
+        const parent = byId.get(parentId);
+        if (!parent) return false;
+        if (parent.trashed) return true;
+
+        parentId = parent.parentId;
+      }
+
+      return false;
+    }
+
+    function descendantsOf(rootIds, items) {
+      const children = new Map();
+
+      for (const item of items) {
+        if (!children.has(item.parentId)) {
+          children.set(item.parentId, []);
+        }
+
+        children.get(item.parentId).push(item);
+      }
+
+      const result = new Set();
+      const stack = [...rootIds];
+
+      while (stack.length) {
+        const id = stack.pop();
+
+        if (result.has(id)) continue;
+        result.add(id);
+
+        for (const child of children.get(id) || []) {
+          stack.push(child.id);
+        }
+      }
+
+      return result;
+    }
+
+    function rootSelection(ids, byId) {
+      const selected = new Set(ids);
+
+      return [...selected].filter(id => {
+        const item = byId.get(id);
+        if (!item) return false;
+
+        const seen = new Set([id]);
+        let parentId = item.parentId;
+
+        while (parentId) {
+          if (selected.has(parentId)) return false;
+          if (seen.has(parentId)) return false;
+
+          seen.add(parentId);
+          const parent = byId.get(parentId);
+          parentId = parent ? parent.parentId : null;
+        }
+
+        return true;
+      });
+    }
+
+    function currentParentId() {
+      return currentPath.length
+        ? currentPath[currentPath.length - 1]
+        : null;
+    }
+
+    function canWriteHere() {
+      return currentFilter === null;
+    }
+
+    function requireFolderView() {
+      if (canWriteHere()) return true;
+
+      toast(
+        "Откройте обычную папку или главную страницу для этой операции.",
+        "info"
+      );
+
+      return false;
+    }
+
+    function clearSearch() {
+      $("searchInput").value = "";
+    }
+
+    async function refresh() {
+      await render();
+      await updateStorageInfo();
+    }
+
+    async function render() {
+      const version = ++renderVersion;
+      const items = await dbAll();
+
+      if (version !== renderVersion) return;
+
+      allFilesCache = items;
+      const byId = mapItems(items);
+
+      /*
+        Если текущая папка удалена или находится в корзине,
+        возвращаемся к ближайшему существующему родителю.
+      */
+      const validPath = [];
+      let expectedParent = null;
+
+      for (const id of currentPath) {
+        const folder = byId.get(id);
+
+        if (
+          !folder ||
+          folder.type !== "folder" ||
+          folder.parentId !== expectedParent ||
+          isEffectivelyTrashed(folder, byId)
+        ) {
+          break;
+        }
+
+        validPath.push(id);
+        expectedParent = id;
+      }
+
+      currentPath = validPath;
+
+      let list;
+
+      if (currentFilter === "trash") {
+        list = items.filter(item =>
+          item.trashed && !hasTrashedAncestor(item, byId)
+        );
+      } else if (currentFilter === "all") {
+        list = items.filter(item =>
+          item.type === "file" && !isEffectivelyTrashed(item, byId)
+        );
+      } else if (
+        currentFilter === "images" ||
+        currentFilter === "documents" ||
+        currentFilter === "media"
+      ) {
+        list = items.filter(item =>
+          item.type === "file" &&
+          !isEffectivelyTrashed(item, byId) &&
+          fileCategory(item.name) === currentFilter
+        );
+      } else {
+        const parentId = currentParentId();
+
+        list = items.filter(item =>
+          item.parentId === parentId &&
+          !isEffectivelyTrashed(item, byId)
+        );
+      }
+
+      const search = $("searchInput").value.trim().toLocaleLowerCase("ru");
+
+      if (search) {
+        list = list.filter(item =>
+          String(item.name).toLocaleLowerCase("ru").includes(search)
+        );
+      }
+
+      list.sort((a, b) => {
+        if (a.type !== b.type) {
+          return a.type === "folder" ? -1 : 1;
+        }
+
+        return String(a.name).localeCompare(String(b.name), "ru");
+      });
+
+      visibleItems = list;
+
+      const visibleIds = new Set(list.map(item => item.id));
+
+      for (const id of selectedIds) {
+        if (!visibleIds.has(id)) selectedIds.delete(id);
+      }
+
+      updateBreadcrumbs(byId);
+      updateSidebar();
+      updateToolbar();
+      updateTrashCount(items, byId);
+
+      const container = $("fileContainer");
+      container.replaceChildren();
+      revokeUrls(thumbnailUrls);
+
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+
+        const icon = document.createElement("div");
+        icon.className = "icon";
+        icon.textContent = currentFilter === "trash" ? "🗑️" : "📂";
+
+        const text = document.createElement("p");
+
+        if (search) {
+          text.textContent = "Ничего не найдено.";
+        } else if (currentFilter === "trash") {
+          text.textContent = "Корзина пуста.";
+        } else if (currentFilter) {
+          text.textContent = "В этом разделе пока нет файлов.";
+        } else {
+          text.textContent =
+            "Папка пуста. Перетащите файлы сюда или нажмите «Загрузить».";
+        }
+
+        empty.append(icon, text);
+        container.appendChild(empty);
+        return;
+      }
+
+      const wrapper = document.createElement("div");
+      wrapper.className = currentView === "grid" ? "file-grid" : "file-list";
+
+      for (const item of list) {
+        wrapper.appendChild(createItemElement(item));
+      }
+
+      container.appendChild(wrapper);
+    }
+
+    function createItemElement(item) {
+      const grid = currentView === "grid";
+      const element = document.createElement("div");
+
+      element.className = grid ? "file-card" : "file-row";
+      element.classList.toggle("selected", selectedIds.has(item.id));
+      element.dataset.id = item.id;
+      element.title = item.name;
+      element.tabIndex = 0;
+
+      if (grid) {
+        const checkbox = document.createElement("button");
+        checkbox.type = "button";
+        checkbox.className = "checkbox";
+        checkbox.textContent = selectedIds.has(item.id) ? "✓" : "";
+        checkbox.setAttribute("aria-label", "Выбрать " + item.name);
+
+        checkbox.addEventListener("click", event => {
+          event.stopPropagation();
+          toggleSelect(item.id);
+        });
+
+        element.appendChild(checkbox);
+      }
+
+      if (item.type === "file" && isImage(item.name) && item.blob instanceof Blob) {
+        const image = document.createElement("img");
+        const url = URL.createObjectURL(item.blob);
+
+        thumbnailUrls.push(url);
+        image.src = url;
+        image.alt = "";
+        image.className = grid ? "preview-img" : "preview-thumb";
+
+        element.appendChild(image);
+      } else {
+        const icon = document.createElement("div");
+        icon.className = "icon";
+        icon.textContent = fileIcon(item);
+        element.appendChild(icon);
+      }
+
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = item.name;
+      element.appendChild(name);
+
+      const size = document.createElement("div");
+      size.className = grid ? "meta" : "meta size";
+      size.textContent = item.type === "folder"
+        ? "Папка"
+        : formatSize(item.size);
+      element.appendChild(size);
+
+      if (!grid) {
+        const date = document.createElement("div");
+        date.className = "meta date";
+        date.textContent = formatDate(item.modified);
+        element.appendChild(date);
+      }
+
+      element.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          toggleSelect(item.id);
+        } else {
+          selectedIds.clear();
+          selectedIds.add(item.id);
+          run(render);
+        }
+      });
+
+      element.addEventListener("dblclick", () => {
+        run(() => openItem(item.id));
+      });
+
+      element.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!selectedIds.has(item.id)) {
+          selectedIds.clear();
+          selectedIds.add(item.id);
+        }
+
+        run(render);
+        showContextMenu(event.clientX, event.clientY, item);
+      });
+
+      element.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          run(() => openItem(item.id));
+        }
+      });
+
+      return element;
+    }
+
+    function toggleSelect(id) {
+      if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+      } else {
+        selectedIds.add(id);
+      }
+
+      run(render);
+    }
+
+    function updateBreadcrumbs(byId) {
+      const breadcrumbs = $("breadcrumbs");
+      breadcrumbs.replaceChildren();
+
+      function addCrumb(label, action, current) {
+        if (breadcrumbs.childNodes.length) {
+          const separator = document.createElement("span");
+          separator.textContent = "/";
+          separator.className = "storage-info";
+          breadcrumbs.appendChild(separator);
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "crumb" + (current ? " current" : "");
+        button.textContent = label;
+
+        if (action) button.addEventListener("click", action);
+        breadcrumbs.appendChild(button);
+      }
+
+      addCrumb("HENCORE", () => navigateTo([]), !currentPath.length && !currentFilter);
+
+      if (currentFilter) {
+        const labels = {
+          all: "Все файлы",
+          images: "Изображения",
+          documents: "Документы",
+          media: "Медиа",
+          trash: "Корзина"
+        };
+
+        addCrumb(labels[currentFilter], null, true);
+        return;
+      }
+
+      currentPath.forEach((id, index) => {
+        const folder = byId.get(id);
+
+        addCrumb(
+          folder ? folder.name : "…",
+          () => navigateTo(currentPath.slice(0, index + 1)),
+          index === currentPath.length - 1
+        );
+      });
+    }
+
+    function updateSidebar() {
+      const active = currentFilter || "home";
+
+      document.querySelectorAll("[data-filter]").forEach(button => {
+        button.classList.toggle("active", button.dataset.filter === active);
+      });
+    }
+
+    function updateToolbar() {
+      const selected = visibleItems.filter(item => selectedIds.has(item.id));
+      const hasSelection = selected.length > 0;
+      const inTrash = currentFilter === "trash";
+
+      $("downloadBtn").hidden = !(
+        hasSelection &&
+        !inTrash &&
+        selected.every(item => item.type === "file")
+      );
+
+      $("deleteBtn").hidden = !hasSelection;
+      $("deleteBtn").textContent = inTrash ? "Удалить навсегда" : "В корзину";
+      $("restoreBtn").hidden = !(inTrash && hasSelection);
+
+      $("gridBtn").classList.toggle("active", currentView === "grid");
+      $("listBtn").classList.toggle("active", currentView === "list");
+    }
+
+    function updateTrashCount(items, byId) {
+      $("trashCount").textContent = items.filter(item =>
+        item.trashed && !hasTrashedAncestor(item, byId)
+      ).length;
+    }
+
+    async function updateStorageInfo() {
+      const items = await dbAll();
+      const byId = mapItems(items);
+
+      const total = items.reduce((sum, item) => {
+        if (item.type !== "file") return sum;
+
+        const size = item.blob instanceof Blob
+          ? item.blob.size
+          : Number(item.size) || 0;
+
+        return sum + size;
+      }, 0);
+
+      const count = items.filter(item => !isEffectivelyTrashed(item, byId)).length;
+
+      $("storageInfo").textContent =
+        count + " элементов · " + formatSize(total) + " файлов";
+
+      if (navigator.storage && navigator.storage.estimate) {
+        try {
+          const estimate = await navigator.storage.estimate();
+
+          if (Number.isFinite(estimate.quota)) {
+            $("storageQuota").textContent =
+              "Квота источника: " + formatSize(estimate.quota);
+          } else {
+            $("storageQuota").textContent = "";
+          }
+        } catch (error) {
+          console.warn("Не удалось получить квоту:", error);
+          $("storageQuota").textContent = "";
+        }
+      }
+    }
+
+    function navigateTo(path) {
+      currentPath = [...path];
+      currentFilter = null;
+      selectedIds.clear();
+      clearSearch();
+      closeCtxMenu();
+      run(render);
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter === "home" ? null : filter;
+      currentPath = [];
+      selectedIds.clear();
+      clearSearch();
+      closeCtxMenu();
+      run(render);
+    }
+
+    async function openItem(id) {
+      if (currentFilter === "trash") {
+        toast("Сначала восстановите элемент из корзины.", "info");
+        return;
+      }
+
+      const item = await dbGet(id);
+      if (!item) throw new Error("Элемент больше не существует.");
+
+      if (item.type === "folder") {
+        currentPath.push(item.id);
+        currentFilter = null;
+        selectedIds.clear();
+        clearSearch();
+        await render();
+      } else {
+        await showPreview(item);
+      }
+    }
+
+    function closeModal() {
+      $("modalOverlay").classList.remove("show");
+      $("modalContent").replaceChildren();
+      revokeUrls(modalUrls);
+    }
+
+    function createModal(title) {
+      closeModal();
+      closeCtxMenu();
+
+      const modal = $("modalContent");
+      const heading = document.createElement("h2");
+      heading.textContent = title;
+      modal.appendChild(heading);
+
+      $("modalOverlay").classList.add("show");
+      return modal;
+    }
+
+    function addModalActions(modal, actions) {
+      const row = document.createElement("div");
+      row.className = "modal-actions";
+
+      for (const action of actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn" + (action.primary ? " primary" : "");
+        button.textContent = action.label;
+
+        button.addEventListener("click", () => {
+          run(action.onClick);
+        });
+
+        row.appendChild(button);
+      }
+
+      modal.appendChild(row);
+    }
+
+    function focusLater(element, select = false) {
+      setTimeout(() => {
+        element.focus();
+        if (select && typeof element.select === "function") element.select();
+      }, 0);
+    }
+
+    async function showPreview(item) {
+      if (!(item.blob instanceof Blob)) {
+        throw new Error("Содержимое файла отсутствует.");
+      }
+
+      const modal = createModal(item.name);
+      const container = document.createElement("div");
+      container.className = "preview-container";
+
+      if (isImage(item.name)) {
+        const image = document.createElement("img");
+        const url = URL.createObjectURL(item.blob);
+        modalUrls.push(url);
+        image.src = url;
+        image.alt = item.name;
+        container.appendChild(image);
+      } else if (isVideo(item.name)) {
+        const video = document.createElement("video");
+        const url = URL.createObjectURL(item.blob);
+        modalUrls.push(url);
+        video.src = url;
+        video.controls = true;
+        container.appendChild(video);
+      } else if (isAudio(item.name)) {
+        const audio = document.createElement("audio");
+        const url = URL.createObjectURL(item.blob);
+        modalUrls.push(url);
+        audio.src = url;
+        audio.controls = true;
+        container.appendChild(audio);
+      } else if (isText(item.name)) {
+        const preview = document.createElement("pre");
+        preview.className = "text-preview";
+
+        /*
+          Ограничиваем размер предпросмотра, чтобы большой текстовый
+          файл не блокировал страницу.
+        */
+        const maxBytes = 1024 * 1024;
+        const text = await item.blob.slice(0, maxBytes).text();
+
+        if (!$("modalOverlay").classList.contains("show") ||
+            !$("modalContent").contains(modal.firstChild)) {
+          return;
+        }
+
+        preview.textContent = text +
+          (item.blob.size > maxBytes ? "\n\n[Показан только первый 1 МБ]" : "");
+
+        container.appendChild(preview);
+      } else {
+        const icon = document.createElement("div");
+        icon.style.fontSize = "64px";
+        icon.textContent = fileIcon(item);
+
+        const text = document.createElement("p");
+        text.textContent = "Предпросмотр для этого типа файла недоступен.";
+
+        container.append(icon, text);
+      }
+
+      const size = document.createElement("p");
+      size.className = "storage-info";
+      size.textContent = "Размер: " + formatSize(item.blob.size);
+      container.appendChild(size);
+
+      modal.appendChild(container);
+
+      addModalActions(modal, [
+        { label: "Закрыть", onClick: closeModal },
+        {
+          label: "Скачать",
+          primary: true,
+          onClick: () => downloadItem(item.id)
+        }
+      ]);
+    }
+
+    function uploadFiles() {
+      if (!requireFolderView()) return;
+
+      const input = $("fileInput");
+      input.value = "";
+      input.click();
+    }
+
+    async function handleFiles(fileList) {
+      if (!requireFolderView()) return;
+
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const parentId = currentParentId();
+
+      await withLoading(async () => {
+        const now = Date.now();
+
+        const items = files.map(file => ({
+          id: uid(),
+          name: file.name,
+          type: "file",
+          parentId,
+          size: file.size,
+          blob: file,
+          mime: file.type || "",
+          created: now,
+          modified: now,
+          trashed: false
+        }));
+
+        await dbWrite({ add: items });
+        await refresh();
+      });
+
+      toast("Загружено файлов: " + files.length, "success");
+    }
+
+    function createFolder() {
+      if (!requireFolderView()) return;
+
+      const parentId = currentParentId();
+      const modal = createModal("Новая папка");
+      const input = document.createElement("input");
+
+      input.type = "text";
+      input.placeholder = "Название папки";
+      modal.appendChild(input);
+
+      async function save() {
+        const name = input.value.trim();
+
+        if (!name) {
+          toast("Введите название папки.", "error");
+          input.focus();
+          return;
+        }
+
+        const now = Date.now();
+
+        await dbWrite({
+          add: [{
+            id: uid(),
+            name,
+            type: "folder",
+            parentId,
+            size: 0,
+            blob: null,
+            mime: "",
+            created: now,
+            modified: now,
+            trashed: false
+          }]
+        });
+
+        closeModal();
+        await refresh();
+        toast("Папка создана.", "success");
+      }
+
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          run(save);
+        }
+      });
+
+      addModalActions(modal, [
+        { label: "Отмена", onClick: closeModal },
+        { label: "Создать", primary: true, onClick: save }
+      ]);
+
+      focusLater(input);
+    }
+
+    function createFile() {
+      if (!requireFolderView()) return;
+
+      const parentId = currentParentId();
+      const modal = createModal("Новый текстовый файл");
+
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.placeholder = "имя_файла.txt";
+
+      const contentInput = document.createElement("textarea");
+      contentInput.rows = 8;
+      contentInput.placeholder = "Содержимое файла...";
+
+      modal.append(nameInput, contentInput);
+
+      async function save() {
+        const name = nameInput.value.trim();
+
+        if (!name) {
+          toast("Введите имя файла.", "error");
+          nameInput.focus();
+          return;
+        }
+
+        const blob = new Blob([contentInput.value], { type: "text/plain" });
+        const now = Date.now();
+
+        await dbWrite({
+          add: [{
+            id: uid(),
+            name,
+            type: "file",
+            parentId,
+            size: blob.size,
+            blob,
+            mime: "text/plain",
+            created: now,
+            modified: now,
+            trashed: false
+          }]
+        });
+
+        closeModal();
+        await refresh();
+        toast("Файл создан.", "success");
+      }
+
+      addModalActions(modal, [
+        { label: "Отмена", onClick: closeModal },
+        { label: "Создать", primary: true, onClick: save }
+      ]);
+
+      focusLater(nameInput);
+    }
+
+    async function renameItem(id) {
+      const item = await dbGet(id);
+      if (!item) throw new Error("Элемент больше не существует.");
+
+      const modal = createModal("Переименовать");
+      const input = document.createElement("input");
+
+      input.type = "text";
+      input.value = item.name;
+      modal.appendChild(input);
+
+      async function save() {
+        const name = input.value.trim();
+
+        if (!name) {
+          toast("Введите название.", "error");
+          input.focus();
+          return;
+        }
+
+        const fresh = await dbGet(id);
+        if (!fresh) throw new Error("Элемент больше не существует.");
+
+        fresh.name = name;
+        fresh.modified = Date.now();
+
+        await dbWrite({ put: [fresh] });
+        closeModal();
+        await refresh();
+        toast("Элемент переименован.", "success");
+      }
+
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          run(save);
+        }
+      });
+
+      addModalActions(modal, [
+        { label: "Отмена", onClick: closeModal },
+        { label: "Переименовать", primary: true, onClick: save }
+      ]);
+
+      focusLater(input, true);
+    }
+
+    async function showProperties(id) {
+      const items = await dbAll();
+      const byId = mapItems(items);
+      const item = byId.get(id);
+
+      if (!item) throw new Error("Элемент больше не существует.");
+
+      const modal = createModal("Свойства");
+
+      function row(label, value) {
+        const element = document.createElement("div");
+        element.className = "info-row";
+
+        const left = document.createElement("span");
+        left.textContent = label;
+
+        const right = document.createElement("span");
+        right.textContent = String(value);
+
+        element.append(left, right);
+        modal.appendChild(element);
+      }
+
+      const parent = item.parentId ? byId.get(item.parentId) : null;
+
+      row("Имя:", item.name);
+      row("Тип:", item.type === "folder" ? "Папка" : "Файл");
+
+      if (item.type === "folder") {
+        const ids = descendantsOf([item.id], items);
+        ids.delete(item.id);
+
+        let totalSize = 0;
+
+        for (const descendantId of ids) {
+          const descendant = byId.get(descendantId);
+
+          if (descendant && descendant.type === "file") {
+            totalSize += descendant.blob instanceof Blob
+              ? descendant.blob.size
+              : Number(descendant.size) || 0;
+          }
+        }
+
+        row("Элементов внутри:", ids.size);
+        row("Размер файлов внутри:", formatSize(totalSize));
+      } else {
+        row(
+          "Размер:",
+          formatSize(item.blob instanceof Blob ? item.blob.size : item.size)
+        );
+        row("MIME:", item.mime || "—");
+      }
+
+      row("Родитель:", parent ? parent.name : "HENCORE");
+      row("Создан:", formatDate(item.created));
+      row("Изменён:", formatDate(item.modified));
+      row("ID:", item.id);
+
+      addModalActions(modal, [
+        { label: "Закрыть", onClick: closeModal }
+      ]);
+    }
+
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = name;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    async function downloadItem(id) {
+      const item = await dbGet(id);
+
+      if (!item || item.type !== "file" || !(item.blob instanceof Blob)) {
+        throw new Error("Файл не найден или его содержимое отсутствует.");
+      }
+
+      downloadBlob(item.blob, item.name);
+    }
+
+    async function downloadSelected() {
+      const ids = [...selectedIds];
+
+      for (const id of ids) {
+        await downloadItem(id);
+      }
+
+      if (ids.length > 1) {
+        toast(
+          "Браузер может запросить разрешение на несколько скачиваний.",
+          "info"
+        );
+      }
+    }
+
+    async function deleteSelected() {
+      if (!selectedIds.size) return;
+
+      const items = await dbAll();
+      const byId = mapItems(items);
+      const roots = rootSelection(selectedIds, byId);
+
+      if (!roots.length) return;
+
+      if (currentFilter === "trash") {
+        if (!confirm(
+          "Удалить выбранные элементы и их содержимое безвозвратно?"
+        )) {
+          return;
+        }
+
+        const ids = descendantsOf(roots, items);
+        await dbWrite({ remove: [...ids] });
+        toast("Элементы удалены безвозвратно.", "success");
+      } else {
+        const now = Date.now();
+        const changed = roots
+          .map(id => byId.get(id))
+          .filter(Boolean)
+          .map(item => ({
+            ...item,
+            trashed: true,
+            modified: now
+          }));
+
+        await dbWrite({ put: changed });
+        toast("Элементы перемещены в корзину.", "success");
+      }
+
+      selectedIds.clear();
+      await refresh();
+    }
+
+    async function restoreSelected() {
+      const items = await dbAll();
+      const byId = mapItems(items);
+      const roots = rootSelection(selectedIds, byId);
+      const now = Date.now();
+      const changed = [];
+
+      for (const id of roots) {
+        const item = byId.get(id);
+        if (!item || !item.trashed) continue;
+
+        let parentId = item.parentId;
+
+        if (parentId) {
+          const parent = byId.get(parentId);
+
+          if (
+            !parent ||
+            parent.type !== "folder" ||
+            isEffectivelyTrashed(parent, byId)
+          ) {
+            parentId = null;
+          }
+        }
+
+        changed.push({
+          ...item,
+          parentId,
+          trashed: false,
+          modified: now
+        });
+      }
+
+      if (!changed.length) return;
+
+      await dbWrite({ put: changed });
+      selectedIds.clear();
+      await refresh();
+      toast("Элементы восстановлены.", "success");
+    }
+
+    async function emptyTrash() {
+      const items = await dbAll();
+      const byId = mapItems(items);
+
+      const roots = items.filter(item =>
+        item.trashed && !hasTrashedAncestor(item, byId)
+      );
+
+      if (!roots.length) {
+        toast("Корзина уже пуста.", "info");
+        return;
+      }
+
+      if (!confirm(
+        "Очистить корзину? Все элементы внутри неё будут удалены безвозвратно."
+      )) {
+        return;
+      }
+
+      const ids = descendantsOf(roots.map(item => item.id), items);
+
+      await dbWrite({ remove: [...ids] });
+      selectedIds.clear();
+      await refresh();
+      toast("Корзина очищена.", "success");
+    }
+
+    function copySelected(action) {
+      if (!selectedIds.size || currentFilter === "trash") return;
+
+      clipboard = {
+        ids: [...selectedIds],
+        action
+      };
+
+      toast(action === "copy" ? "Скопировано." : "Вырезано.", "info");
+    }
+
+    async function paste() {
+      if (!requireFolderView()) return;
+      if (!clipboard.ids.length) return;
+
+      const items = await dbAll();
+      const byId = mapItems(items);
+      const roots = rootSelection(clipboard.ids, byId);
+      const parentId = currentParentId();
+      const now = Date.now();
+
+      if (!roots.length) {
+        clipboard = { ids: [], action: null };
+        toast("Скопированные элементы больше не существуют.", "error");
+        return;
+      }
+
+      /*
+        Запрещаем помещать папку внутрь самой себя или её потомка.
+        Это также предотвращает циклы и бесконечное копирование.
+      */
+      for (const rootId of roots) {
+        const subtree = descendantsOf([rootId], items);
+
+        if (parentId && subtree.has(parentId)) {
+          throw new Error("Нельзя вставить папку внутрь самой себя.");
+        }
+
+        const root = byId.get(rootId);
+
+        if (!root || isEffectivelyTrashed(root, byId)) {
+          throw new Error("Один из элементов находится в корзине.");
+        }
+      }
+
+      if (clipboard.action === "cut") {
+        const changed = roots.map(id => ({
+          ...byId.get(id),
+          parentId,
+          modified: now
+        }));
+
+        await dbWrite({ put: changed });
+        clipboard = { ids: [], action: null };
+      } else if (clipboard.action === "copy") {
+        const children = new Map();
+
+        for (const item of items) {
+          if (!children.has(item.parentId)) {
+            children.set(item.parentId, []);
+          }
+
+          children.get(item.parentId).push(item);
+        }
+
+        const copies = [];
+        const stack = roots.map(id => ({
+          oldId: id,
+          newParentId: parentId
+        }));
+
+        const visited = new Set();
+
+        while (stack.length) {
+          const { oldId, newParentId } = stack.pop();
+
+          if (visited.has(oldId)) {
+            throw new Error("Обнаружен цикл в структуре папок.");
+          }
+
+          visited.add(oldId);
+
+          const original = byId.get(oldId);
+          if (!original) continue;
+
+          /*
+            Отдельно удалённые дочерние элементы не копируются
+            вместе с обычной папкой.
+          */
+          if (original.trashed) continue;
+
+          const newId = uid();
+
+          copies.push({
+            ...original,
+            id: newId,
+            parentId: newParentId,
+            created: now,
+            modified: now,
+            trashed: false
+          });
+
+          for (const child of children.get(oldId) || []) {
+            stack.push({
+              oldId: child.id,
+              newParentId: newId
+            });
+          }
+        }
+
+        await dbWrite({ add: copies });
+      }
+
+      selectedIds.clear();
+      await refresh();
+      toast("Вставка выполнена.", "success");
+    }
+
+    function closeCtxMenu() {
+      $("ctxMenu").classList.remove("show");
+    }
+
+    function showContextMenu(x, y, item) {
+      const menu = $("ctxMenu");
+      menu.replaceChildren();
+
+      function add(label, action, danger = false) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ctx-item" + (danger ? " danger" : "");
+        button.textContent = label;
+        button.setAttribute("role", "menuitem");
+
+        button.addEventListener("click", () => {
+          closeCtxMenu();
+          run(action);
+        });
+
+        menu.appendChild(button);
+      }
+
+      function divider() {
+        const line = document.createElement("div");
+        line.className = "ctx-divider";
+        menu.appendChild(line);
+      }
+
+      if (item) {
+        if (currentFilter === "trash") {
+          add("Восстановить", restoreSelected);
+          add("Свойства", () => showProperties(item.id));
+          divider();
+          add("Удалить безвозвратно", deleteSelected, true);
+        } else {
+          add("Открыть", () => openItem(item.id));
+
+          if (item.type === "file") {
+            add("Скачать", () => downloadItem(item.id));
+          }
+
+          divider();
+          add("Переименовать", () => renameItem(item.id));
+          add("Копировать", () => copySelected("copy"));
+          add("Вырезать", () => copySelected("cut"));
+          divider();
+          add("Свойства", () => showProperties(item.id));
+          add("В корзину", deleteSelected, true);
+        }
+      } else if (currentFilter === null) {
+        add("Новая папка", createFolder);
+        add("Новый файл", createFile);
+        add("Загрузить файлы", uploadFiles);
+
+        if (clipboard.ids.length) {
+          divider();
+          add("Вставить", paste);
+        }
+      } else {
+        add("Перейти на главную", () => navigateTo([]));
+      }
+
+      menu.style.left = "0px";
+      menu.style.top = "0px";
+      menu.classList.add("show");
+
+      const rect = menu.getBoundingClientRect();
+
+      menu.style.left = Math.max(
+        4,
+        Math.min(x, window.innerWidth - rect.width - 4)
+      ) + "px";
+
+      menu.style.top = Math.max(
+        4,
+        Math.min(y, window.innerHeight - rect.height - 4)
+      ) + "px";
+    }
+
+    async function exportData() {
+      await withLoading(async () => {
+        const items = await dbAll();
+        const exportItems = [];
+
+        for (const item of items) {
+          const copy = { ...item };
+
+          if (item.blob instanceof Blob) {
+            copy.blobData = Array.from(
+              new Uint8Array(await item.blob.arrayBuffer())
+            );
+            copy.blobType = item.blob.type;
+          }
+
+          delete copy.blob;
+          exportItems.push(copy);
+        }
+
+        const blob = new Blob(
+          [JSON.stringify(exportItems)],
+          { type: "application/json" }
+        );
+
+        downloadBlob(blob, "filevault_export.json");
+      });
+
+      toast("Экспорт подготовлен.", "success");
+    }
+
+    function importData() {
+      const input = $("importInput");
+      input.value = "";
+      input.click();
+    }
+
+    /*
+      Импорт совместим с прежним форматом массива JSON.
+      Совпадающие ID обновляются, остальные записи добавляются.
+      Проверка выполняется до начала единой транзакции.
+    */
+    async function handleImport(file) {
+      if (!file) return;
+
+      await withLoading(async () => {
+        const parsed = JSON.parse(await file.text());
+
+        if (!Array.isArray(parsed)) {
+          throw new Error("JSON должен содержать массив элементов.");
+        }
+
+        const seen = new Set();
+        const imported = [];
+
+        for (const source of parsed) {
+          if (!source || typeof source !== "object" || Array.isArray(source)) {
+            throw new Error("Некорректная запись в JSON.");
+          }
+
+          if (typeof source.id !== "string" || !source.id) {
+            throw new Error("У записи отсутствует корректный ID.");
+          }
+
+          if (seen.has(source.id)) {
+            throw new Error("В JSON повторяется ID: " + source.id);
+          }
+
+          seen.add(source.id);
+
+          if (typeof source.name !== "string" || !source.name.trim()) {
+            throw new Error("У записи отсутствует имя.");
+          }
+
+          if (source.type !== "file" && source.type !== "folder") {
+            throw new Error("Неизвестный тип элемента: " + source.name);
+          }
+
+          if (
+            source.parentId !== null &&
+            source.parentId !== undefined &&
+            typeof source.parentId !== "string"
+          ) {
+            throw new Error("Некорректный parentId: " + source.name);
+          }
+
+          const copy = { ...source };
+          copy.parentId = source.parentId || null;
+          copy.trashed = Boolean(source.trashed);
+
+          if (source.type === "file") {
+            if (!Array.isArray(source.blobData)) {
+              throw new Error("Нет содержимого файла: " + source.name);
+            }
+
+            for (const value of source.blobData) {
+              if (!Number.isInteger(value) || value < 0 || value > 255) {
+                throw new Error("Повреждены данные файла: " + source.name);
+              }
+            }
+
+            copy.blob = new Blob(
+              [new Uint8Array(source.blobData)],
+              { type: source.blobType || source.mime || "" }
+            );
+
+            copy.size = copy.blob.size;
+          } else {
+            copy.blob = null;
+            copy.size = 0;
+          }
+
+          delete copy.blobData;
+          delete copy.blobType;
+          imported.push(copy);
+        }
+
+        /*
+          Проверяем итоговую структуру с учётом существующих записей,
+          чтобы импорт не создавал циклы и ссылки на отсутствующие папки.
+        */
+        const existing = await dbAll();
+        const combined = mapItems(existing);
+
+        for (const item of imported) {
+          combined.set(item.id, item);
+        }
+
+        for (const item of imported) {
+          const visited = new Set([item.id]);
+          let parentId = item.parentId;
+
+          while (parentId) {
+            if (visited.has(parentId)) {
+              throw new Error("Цикл папок у элемента: " + item.name);
+            }
+
+            visited.add(parentId);
+
+            const parent = combined.get(parentId);
+
+            if (!parent || parent.type !== "folder") {
+              throw new Error(
+                "Не найдена родительская папка элемента: " + item.name
+              );
+            }
+
+            parentId = parent.parentId;
+          }
+        }
+
+        if (
+          imported.some(item => combined.has(item.id) &&
+            existing.some(old => old.id === item.id))
+        ) {
+          if (!confirm(
+            "Некоторые ID уже существуют. Заменить соответствующие записи?"
+          )) {
+            return;
+          }
+        }
+
+        await dbWrite({ put: imported });
+        selectedIds.clear();
+        await refresh();
+        toast("Импортировано элементов: " + imported.length, "success");
+      });
+    }
+
+    function setView(view) {
+      currentView = view;
+      run(render);
+    }
+
+    // Кнопки и навигация
+    $("uploadBtn").addEventListener("click", uploadFiles);
+    $("newFolderBtn").addEventListener("click", createFolder);
+    $("newFileBtn").addEventListener("click", createFile);
+    $("downloadBtn").addEventListener("click", () => run(downloadSelected));
+    $("restoreBtn").addEventListener("click", () => run(restoreSelected));
+    $("deleteBtn").addEventListener("click", () => run(deleteSelected));
+    $("emptyTrashBtn").addEventListener("click", () => run(emptyTrash));
+    $("exportBtn").addEventListener("click", () => run(exportData));
+    $("importBtn").addEventListener("click", importData);
+    $("gridBtn").addEventListener("click", () => setView("grid"));
+    $("listBtn").addEventListener("click", () => setView("list"));
+
+    document.querySelectorAll("[data-filter]").forEach(button => {
+      button.addEventListener("click", () => setFilter(button.dataset.filter));
+    });
+
+    $("fileInput").addEventListener("change", event => {
+      const files = Array.from(event.target.files || []);
+      run(() => handleFiles(files));
+    });
+
+    $("importInput").addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      run(() => handleImport(file));
+    });
+
+    let searchTimer = null;
+
+    $("searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => run(render), 150);
+    });
+
+    $("fileArea").addEventListener("contextmenu", event => {
+      event.preventDefault();
+      selectedIds.clear();
+      run(render);
+      showContextMenu(event.clientX, event.clientY, null);
+    });
+
+    document.addEventListener("click", event => {
+      if (!event.target.closest("#ctxMenu")) {
+        closeCtxMenu();
+      }
+    });
+
+    $("modalOverlay").addEventListener("click", event => {
+      if (event.target === $("modalOverlay")) closeModal();
+    });
+
+    // Drag & drop
+    let dragCounter = 0;
+
+    $("fileArea").addEventListener("dragenter", event => {
+      event.preventDefault();
+
+      if (!canWriteHere()) return;
+
+      dragCounter++;
+      $("dragOverlay").classList.add("active");
+    });
+
+    $("fileArea").addEventListener("dragleave", event => {
+      event.preventDefault();
+      dragCounter = Math.max(0, dragCounter - 1);
+
+      if (!dragCounter) {
+        $("dragOverlay").classList.remove("active");
+      }
+    });
+
+    $("fileArea").addEventListener("dragover", event => {
+      event.preventDefault();
+
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = canWriteHere() ? "copy" : "none";
+      }
+    });
+
+    $("fileArea").addEventListener("drop", event => {
+      event.preventDefault();
+      dragCounter = 0;
+      $("dragOverlay").classList.remove("active");
+
+      if (!canWriteHere()) {
+        toast("Для загрузки откройте обычную папку.", "info");
+        return;
+      }
+
+      const files = Array.from(
+        event.dataTransfer ? event.dataTransfer.files : []
+      );
+
+      run(() => handleFiles(files));
+    });
+
+    document.addEventListener("keydown", event => {
+      const target = event.target;
+      const editing = target &&
+        (
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable
+        );
+
+      if (event.key === "Escape") {
+        closeCtxMenu();
+
+        if ($("modalOverlay").classList.contains("show")) {
+          closeModal();
+        } else if (!editing) {
+          selectedIds.clear();
+          run(render);
+        }
+
+        return;
+      }
+
+      if (editing || $("modalOverlay").classList.contains("show")) return;
+
+      if (
+        (event.key === "Delete" || event.key === "Backspace") &&
+        selectedIds.size
+      ) {
+        event.preventDefault();
+        run(deleteSelected);
+        return;
+      }
+
+      if (event.ctrlKey || event.metaKey) {
+        const key = event.key.toLowerCase();
+
+        if (key === "a") {
+          event.preventDefault();
+          selectedIds = new Set(visibleItems.map(item => item.id));
+          run(render);
+        } else if (key === "c" && selectedIds.size) {
+          event.preventDefault();
+          copySelected("copy");
+        } else if (key === "x" && selectedIds.size) {
+          event.preventDefault();
+          copySelected("cut");
+        } else if (key === "v" && clipboard.ids.length) {
+          event.preventDefault();
+          run(paste);
+        }
+
+        return;
+      }
+
+      if (event.key === "F2" && selectedIds.size === 1 && currentFilter !== "trash") {
+        event.preventDefault();
+        run(() => renameItem([...selectedIds][0]));
+      } else if (
+        event.key === "Enter" &&
+        selectedIds.size === 1 &&
+        !target.closest(".file-card, .file-row")
+      ) {
+        event.preventDefault();
+        run(() => openItem([...selectedIds][0]));
+      }
+    });
+
+    async function init() {
+      db = await openDB();
+
+      const items = await dbAll();
+
+      if (!items.length) {
+        const now = Date.now();
+
+        const text =
+          "Добро пожаловать в IDB Explorer!\n\n" +
+          "Файлы хранятся в IndexedDB текущего браузера и источника.\n\n" +
+          "Доступны папки, загрузка файлов, корзина, предпросмотр, " +
+          "копирование, перенос и импорт/экспорт JSON.\n\n" +
+          "Контекстное меню открывается правой кнопкой мыши.\n" +
+          "Горячие клавиши: Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, " +
+          "Delete, F2 и Escape.\n";
+
+        const blob = new Blob([text], { type: "text/plain" });
+
+        await dbWrite({
+          add: [
+            {
+              id: uid(),
+              name: "Документы",
+              type: "folder",
+              parentId: null,
+              size: 0,
+              blob: null,
+              mime: "",
+              created: now,
+              modified: now,
+              trashed: false
+            },
+            {
+              id: uid(),
+              name: "README.txt",
+              type: "file",
+              parentId: null,
+              size: blob.size,
+              blob,
+              mime: "text/plain",
+              created: now,
+              modified: now,
+              trashed: false
+            }
+          ]
+        });
+      }
+
+      await refresh();
+    }
+
+    init().catch(error => {
+      reportError(error);
+      $("storageInfo").textContent = "Не удалось открыть базу данных.";
+    });
+  </script>
+</body>
+</html>

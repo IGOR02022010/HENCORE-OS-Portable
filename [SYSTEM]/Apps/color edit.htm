@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<link rel="stylesheet" href="ScroBaApp.css">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Studio</title>
+<style>
+  :root { --bg:#1c1f26; --card:#252933; --text:#e8eaf0; --muted:#9aa3b2; --accent:#6c8cff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height:100vh; display:flex; justify-content:center; padding:24px;
+  }
+  .wrap { width:100%; max-width:560px; }
+  h1 { font-size:22px; margin-bottom:16px; font-weight:700; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px; }
+
+  input[type="text"] {
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid #3a4152;
+    background:#1a1d24; color:var(--text); font-size:15px; font-family:monospace; outline:none;
+  }
+  input[type="text"]:focus { border-color:var(--accent); }
+  .err { color:#ff7a7a; font-size:13px; min-height:18px; margin-top:6px; }
+
+  .preview {
+    height:90px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-family:monospace; font-size:15px; margin-top:10px; border:1px solid #3a4152;
+    background-image:
+      linear-gradient(45deg,#333 25%,transparent 25%),
+      linear-gradient(-45deg,#333 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#333 75%),
+      linear-gradient(-45deg,transparent 75%,#333 75%);
+    background-size:16px 16px;
+    background-position:0 0,0 8px,8px -8px,-8px 0;
+  }
+
+  .slider { margin:10px 0; }
+  .slider label { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .slider label b { color:var(--text); font-family:monospace; }
+  input[type="range"] { width:100%; appearance:none; height:8px; border-radius:6px; outline:none; cursor:pointer; }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance:none; width:20px; height:20px; border-radius:50%;
+    background:#fff; border:3px solid var(--accent); box-shadow:0 1px 4px rgba(0,0,0,.5);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width:14px; height:14px; border-radius:50%; background:#fff; border:3px solid var(--accent);
+  }
+
+  .copylist { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+  .fmt {
+    padding:10px 12px; border-radius:8px; background:#1a1d24; border:1px solid #3a4152;
+    font-family:monospace; font-size:13px; overflow-x:auto; white-space:nowrap; color:#cfd6e4;
+  }
+  button {
+    padding:10px 16px; border:none; border-radius:8px; background:var(--accent);
+    color:#fff; font-size:13px; font-weight:600; cursor:pointer; transition:background .15s;
+  }
+  button:hover { background:#5a7bff; }
+  button:active { transform:scale(.97); }
+  .toast {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:#2ecc71; color:#fff; padding:10px 20px; border-radius:20px;
+    font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:99;
+  }
+  .toast.show { opacity:1; }
+  h2 { font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+
+  <div class="card">
+    <h2>Ввод цвета</h2>
+    <input type="text" id="input" placeholder="#123456, rgb(18,52,86), hsl(210,65%,20%), teal, #12345678..." spellcheck="false">
+    <div class="err" id="err"></div>
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <div class="card">
+    <h2>RGB и альфа</h2>
+    <div class="slider"><label>R <b id="vR">0</b></label><input type="range" id="sR" min="0" max="255"></div>
+    <div class="slider"><label>G <b id="vG">0</b></label><input type="range" id="sG" min="0" max="255"></div>
+    <div class="slider"><label>B <b id="vB">0</b></label><input type="range" id="sB" min="0" max="255"></div>
+    <div class="slider"><label>Альфа <b id="vA">1.00</b></label><input type="range" id="sA" min="0" max="100"></div>
+  </div>
+
+  <div class="card">
+    <h2>Тон, насыщенность, яркость</h2>
+    <div class="slider"><label>Тон (H) <b id="vH">0°</b></label><input type="range" id="sH" min="0" max="360"></div>
+    <div class="slider"><label>Насыщенность (S) <b id="vS">0%</b></label><input type="range" id="sS" min="0" max="100"></div>
+    <div class="slider"><label>Яркость (L) <b id="vL">0%</b></label><input type="range" id="sL" min="0" max="100"></div>
+  </div>
+
+  <div class="card">
+    <h2>Копировать</h2>
+    <div class="copylist">
+      <div class="fmt" id="fHex"></div>  <button data-fmt="hex">Копировать</button>
+      <div class="fmt" id="fHexA"></div> <button data-fmt="hexa">Копировать</button>
+      <div class="fmt" id="fRgb"></div>  <button data-fmt="rgb">Копировать</button>
+      <div class="fmt" id="fRgba"></div> <button data-fmt="rgba">Копировать</button>
+      <div class="fmt" id="fHsl"></div>  <button data-fmt="hsl">Копировать</button>
+      <div class="fmt" id="fHsla"></div> <button data-fmt="hsla">Копировать</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">Скопировано!</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  let color = { r: 18, g: 52, b: 86, a: 1 };
+  let syncing = false;
+
+  // ---------- разбор входной строки ----------
+  function parse(str) {
+    str = str.trim().toLowerCase();
+    if (!str) return null;
+
+    // HEX: #abc, #aabbcc, #aabbccdd (с/без решётки)
+    let m = str.match(/^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
+    if (m) {
+      let h = m[1];
+      if (h.length <= 4) h = [...h].map(c => c + c).join('');
+      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      const a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
+      return { r, g, b, a };
+    }
+
+    // rgb/rgba(r,g,b[,a]) — включая проценты
+    m = str.match(/^rgba?\(([^)]+)\)$/);
+    if (m) {
+      const parts = m[1].split(/[,\/\s]+/).filter(Boolean);
+      if (parts.length >= 3) {
+        const p = parts.slice(0, 3).map(v => v.endsWith('%') ? parseFloat(v) * 2.55 : parseFloat(v));
+        const a = parts[3] !== undefined ? (parts[3].endsWith('%') ? parseFloat(parts[3]) / 100 : parseFloat(parts[3])) : 1;
+        if (p.every(v => !isNaN(v)) && !isNaN(a))
+          return { r: clamp(Math.round(p[0]),0,255), g: clamp(Math.round(p[1]),0,255), b: clamp(Math.round(p[2]),0,255), a: clamp(a,0,1) };
+      }
+    }
+
+    // hsl/hsla(h,s%,l%[,a])
+    m = str.match(/^hsla?\(([^)]+)\)$/);
+    if (m) {
+      const parts = m[1].split(/[,\/\s]+/).filter(Boolean);
+      if (parts.length >= 3) {
+        const h = parseFloat(parts[0]), s = parseFloat(parts[1]) / 100, l = parseFloat(parts[2]) / 100;
+        const a = parts[3] !== undefined ? parseFloat(parts[3]) : 1;
+        if (![h, s, l, a].some(isNaN)) {
+          const rgb = hslToRgb(((h % 360) + 360) % 360, clamp(s,0,1), clamp(l,0,1));
+          return { ...rgb, a: clamp(a,0,1) };
+        }
+      }
+    }
+
+    // Названия цветов и прочее — через canvas
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillStyle = str;
+    const val = ctx.fillStyle;
+    if (val.startsWith('#')) return parse(val);
+    m = val.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] !== undefined ? +m[4] : 1 };
+    return null;
+  }
+
+  // ---------- конвертации ----------
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0, s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function hslToRgb(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const hp = h / 60, x = c * (1 - Math.abs(hp % 2 - 1));
+    let r = 0, g = 0, b = 0;
+    if (hp < 1)      [r, g, b] = [c, x, 0];
+    else if (hp < 2) [r, g, b] = [x, c, 0];
+    else if (hp < 3) [r, g, b] = [0, c, x];
+    else if (hp < 4) [r, g, b] = [0, x, c];
+    else if (hp < 5) [r, g, b] = [x, 0, c];
+    else             [r, g, b] = [c, 0, x];
+    const m = l - c / 2;
+    return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+  }
+
+  const hex2 = n => n.toString(16).padStart(2, '0');
+
+  function setRGB(r, g, b, fromHsl) {
+    color.r = clamp(Math.round(r), 0, 255);
+    color.g = clamp(Math.round(g), 0, 255);
+    color.b = clamp(Math.round(b), 0, 255);
+    if (fromHsl) syncSlidersFromColor();
+    render(false, fromHsl);
+  }
+
+  // ---------- отрисовка ----------
+  function render(pushInput, fromHsl) {
+    const { r, g, b, a } = color;
+    const hsl = rgbToHsl(r, g, b);
+    const hex = '#' + hex2(r) + hex2(g) + hex2(b);
+    const hexA = hex + (a < 1 ? hex2(Math.round(a * 255)) : '');
+    const css = `rgb(${r}, ${g}, ${b})`;
+    const cssA = `rgba(${r}, ${g}, ${b}, ${+a.toFixed(2)})`;
+    const hslS = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+    const hslSA = `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${+a.toFixed(2)})`;
+
+    if (pushInput) $('input').value = cssA;
+    $('err').textContent = '';
+
+    $('fHex').textContent = hex;
+    $('fHexA').textContent = hexA;
+    $('fRgb').textContent = css;
+    $('fRgba').textContent = cssA;
+    $('fHsl').textContent = hslS;
+    $('fHsla').textContent = hslSA;
+
+    const prev = $('preview');
+    prev.style.background = cssA;
+    const lum = 0.2126*r/255 + 0.7152*g/255 + 0.0722*b/255;
+    prev.style.color = lum > 0.45 ? '#111' : '#fff';
+    prev.textContent = a < 1 ? hexA : hex;
+
+    if (!fromHsl) {
+      $('sH').value = hsl.h; $('vH').textContent = hsl.h + '°';
+      $('sS').value = hsl.s; $('vS').textContent = hsl.s + '%';
+      $('sL').value = hsl.l; $('vL').textContent = hsl.l + '%';
+    }
+    $('sR').value = r; $('vR').textContent = r;
+    $('sG').value = g; $('vG').textContent = g;
+    $('sB').value = b; $('vB').textContent = b;
+    $('sA').value = Math.round(a * 100); $('vA').textContent = a.toFixed(2);
+  }
+
+  function syncSlidersFromColor() {
+    const hsl = rgbToHsl(color.r, color.g, color.b);
+    $('sH').value = hsl.h; $('vH').textContent = hsl.h + '°';
+    $('sS').value = hsl.s; $('vS').textContent = hsl.s + '%';
+    $('sL').value = hsl.l; $('vL').textContent = hsl.l + '%';
+  }
+
+  // ---------- события ----------
+  $('input').addEventListener('input', e => {
+    const c = parse(e.target.value);
+    if (c) {
+      syncing = true;
+      color = c;
+      syncSlidersFromColor();
+      $('sR').value = c.r; $('sG').value = c.g; $('sB').value = c.b;
+      $('sA').value = Math.round(c.a * 100);
+      $('vR').textContent = c.r; $('vG').textContent = c.g; $('vB').textContent = c.b;
+      $('vA').textContent = c.a.toFixed(2);
+      syncing = false;
+      render(false, false);
+    } else if (e.target.value.trim()) {
+      $('err').textContent = 'Не распознал формат 🙁';
+    }
+  });
+
+  $('sR').addEventListener('input', e => { if (syncing) return; setRGB(+e.target.value, color.g, color.b, false); });
+  $('sG').addEventListener('input', e => { if (syncing) return; setRGB(color.r, +e.target.value, color.b, false); });
+  $('sB').addEventListener('input', e => { if (syncing) return; setRGB(color.r, color.g, +e.target.value, false); });
+  $('sA').addEventListener('input', e => { if (syncing) return; color.a = +e.target.value / 100; render(false, false); });
+
+  ['sH','sS','sL'].forEach(id => $(id).addEventListener('input', () => {
+    if (syncing) return;
+    syncing = true;
+    const rgb = hslToRgb(+$('sH').value, +$('sS').value / 100, +$('sL').value / 100);
+    color.r = rgb.r; color.g = rgb.g; color.b = rgb.b;
+    $('sR').value = rgb.r; $('sG').value = rgb.g; $('sB').value = rgb.b;
+    $('vR').textContent = rgb.r; $('vG').textContent = rgb.g; $('vB').textContent = rgb.b;
+    $('vH').textContent = $('sH').value + '°';
+    $('vS').textContent = $('sS').value + '%';
+    $('vL').textContent = $('sL').value + '%';
+    syncing = false;
+    render(false, true);
+  }));
+
+  document.querySelectorAll('button[data-fmt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const map = { hex:'fHex', hexa:'fHexA', rgb:'fRgb', rgba:'fRgba', hsl:'fHsl', hsla:'fHsla' };
+      copy($('map' in {} ? '' : map[btn.dataset.fmt]).textContent, btn);
+    });
+  });
+
+  function copy(text, btn) {
+    const done = () => {
+      const old = btn.textContent;
+      btn.textContent = '✓'; setTimeout(() => btn.textContent = old, 1200);
+      const t = $('toast'); t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1200);
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+    else fallback(text, done);
+  }
+  function fallback(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); done();
+  }
+
+  // старт
+  $('input').value = '#123456';
+  render(true, false);
+})();
+</script>
+</body>
+</html>

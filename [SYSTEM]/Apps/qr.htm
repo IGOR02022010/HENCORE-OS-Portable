@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Создание и сканирование QR-кодов</title>
+
+  <link rel="stylesheet" href="ScroBaApp.css">
+
+  <!-- Библиотека генерации QR-кодов -->
+  <script src="JSmin/qrcode.min.js" defer></script>
+
+  <!--
+    Необязательная библиотека для сканирования.
+    Рекомендуется добавить для поддержки большего числа браузеров.
+  -->
+  <script src="JSmin/jsQR.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-body: #121212;
+      --bg-card: #1d1d1d;
+      --bg-input: #2c2c2c;
+      --text-main: #e9e9e9;
+      --text-secondary: #b4b4b4;
+      --border: #424242;
+      --accent: #ff6600;
+      --accent-hover: #e95800;
+      --error: #ff7777;
+      --success: #86efac;
+      --warning: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-main);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: clamp(24px, 5vw, 34px);
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: 21px;
+    }
+
+    .intro {
+      margin: 0 0 24px;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .card {
+      margin-bottom: 18px;
+      padding: 22px;
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      background: var(--bg-card);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .grid .form-group {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    input:not([type="checkbox"]),
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-input);
+      color: var(--text-main);
+    }
+
+    input[type="color"] {
+      height: 44px;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      padding: 10px;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .hint {
+      display: block;
+      margin-top: 6px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 0;
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .button2777 {
+      flex: 1 1 190px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button2777:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .button2777.secondary {
+      background: #4b5563;
+      color: #fff;
+    }
+
+    .button2777.secondary:hover:not(:disabled) {
+      background: #616d7d;
+    }
+
+    .button2777:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .message {
+      margin-top: 12px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+
+    .message:empty {
+      display: none;
+    }
+
+    .message.error {
+      color: var(--error);
+    }
+
+    .message.success {
+      color: var(--success);
+    }
+
+    .message.warning {
+      color: var(--warning);
+    }
+
+    #previewWrap {
+      display: none;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    #qrPreview {
+      display: inline-block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    #qrWork {
+      position: fixed;
+      left: -10000px;
+      top: 0;
+      pointer-events: none;
+    }
+
+    #scanResult {
+      min-height: 110px;
+    }
+
+    .result-actions {
+      margin-top: 10px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .button2777 {
+        flex-basis: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <section class="card" aria-labelledby="generatorTitle">
+      <h2 id="generatorTitle">Создание QR-кода</h2>
+
+      <div class="form-group">
+        <label for="type">Тип данных</label>
+        <select id="type">
+          <option value="text">Текст</option>
+          <option value="url">Ссылка</option>
+          <option value="wifi">Wi-Fi</option>
+          <option value="email">Электронная почта</option>
+          <option value="phone">Телефон</option>
+          <option value="sms">SMS</option>
+          <option value="contact">Контакт — vCard</option>
+        </select>
+      </div>
+
+      <div data-fields="text">
+        <div class="form-group">
+          <label for="textContent">Текст</label>
+          <textarea id="textContent" placeholder="Введите текст"></textarea>
+        </div>
+      </div>
+
+      <div data-fields="url" hidden>
+        <div class="form-group">
+          <label for="urlContent">Ссылка</label>
+          <input
+            id="urlContent"
+            type="url"
+            placeholder="https://example.com"
+            autocomplete="url"
+          >
+          <span class="hint">Укажите полный адрес, включая https:// или http://.</span>
+        </div>
+      </div>
+
+      <div data-fields="wifi" hidden>
+        <div class="form-group">
+          <label for="wifiSsid">Название сети</label>
+          <input id="wifiSsid" type="text" placeholder="Название Wi-Fi">
+        </div>
+
+        <div class="grid">
+          <div class="form-group">
+            <label for="wifiSecurity">Защита</label>
+            <select id="wifiSecurity">
+              <option value="WPA">WPA / WPA2 / WPA3</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">Открытая сеть</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="wifiPasswordGroup">
+            <label for="wifiPassword">Пароль</label>
+            <input id="wifiPassword" type="text" placeholder="Пароль сети">
+          </div>
+        </div>
+
+        <label class="checkbox-label" for="wifiHidden">
+          <input id="wifiHidden" type="checkbox">
+          Скрытая сеть
+        </label>
+
+        <span class="hint">
+          Пароль будет содержаться внутри QR-кода. Не публикуйте код,
+          если не хотите делиться доступом.
+        </span>
+      </div>
+
+      <div data-fields="email" hidden>
+        <div class="form-group">
+          <label for="emailAddress">Адрес электронной почты</label>
+          <input id="emailAddress" type="email" placeholder="name@example.com">
+        </div>
+
+        <div class="form-group">
+          <label for="emailSubject">Тема — необязательно</label>
+          <input id="emailSubject" type="text" placeholder="Тема письма">
+        </div>
+
+        <div class="form-group">
+          <label for="emailBody">Текст письма — необязательно</label>
+          <textarea id="emailBody" placeholder="Сообщение"></textarea>
+        </div>
+      </div>
+
+      <div data-fields="phone" hidden>
+        <div class="form-group">
+          <label for="phoneNumber">Номер телефона</label>
+          <input id="phoneNumber" type="tel" placeholder="+79991234567">
+        </div>
+      </div>
+
+      <div data-fields="sms" hidden>
+        <div class="form-group">
+          <label for="smsNumber">Номер телефона</label>
+          <input id="smsNumber" type="tel" placeholder="+79991234567">
+        </div>
+
+        <div class="form-group">
+          <label for="smsBody">Текст SMS — необязательно</label>
+          <textarea id="smsBody" placeholder="Сообщение"></textarea>
+        </div>
+
+        <span class="hint">
+          Поддержка заполнения текста SMS зависит от приложения на телефоне.
+        </span>
+      </div>
+
+      <div data-fields="contact" hidden>
+        <div class="grid">
+          <div class="form-group">
+            <label for="contactFirst">Имя</label>
+            <input id="contactFirst" type="text" autocomplete="given-name">
+          </div>
+
+          <div class="form-group">
+            <label for="contactLast">Фамилия</label>
+            <input id="contactLast" type="text" autocomplete="family-name">
+          </div>
+
+          <div class="form-group">
+            <label for="contactPhone">Телефон</label>
+            <input id="contactPhone" type="tel" autocomplete="tel">
+          </div>
+
+          <div class="form-group">
+            <label for="contactEmail">Электронная почта</label>
+            <input id="contactEmail" type="email" autocomplete="email">
+          </div>
+
+          <div class="form-group">
+            <label for="contactOrg">Организация</label>
+            <input id="contactOrg" type="text" autocomplete="organization">
+          </div>
+
+          <div class="form-group">
+            <label for="contactUrl">Сайт</label>
+            <input id="contactUrl" type="url" placeholder="https://example.com">
+          </div>
+        </div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 22px 0;">
+
+      <div class="grid">
+        <div class="form-group">
+          <label for="colorDark">Цвет модулей</label>
+          <input id="colorDark" type="color" value="#000000">
+        </div>
+
+        <div class="form-group">
+          <label for="colorLight">Цвет фона</label>
+          <input id="colorLight" type="color" value="#ffffff">
+        </div>
+
+        <div class="form-group">
+          <label for="size">Размер PNG</label>
+          <select id="size">
+            <option value="256">256 × 256</option>
+            <option value="512" selected>512 × 512</option>
+            <option value="1024">1024 × 1024</option>
+            <option value="2048">2048 × 2048</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="correction">Коррекция ошибок</label>
+          <select id="correction">
+            <option value="L">L — около 7%</option>
+            <option value="M" selected>M — около 15%</option>
+            <option value="Q">Q — около 25%</option>
+            <option value="H">H — около 30%</option>
+          </select>
+          <span class="hint">
+            Более высокая коррекция помогает при повреждениях, но увеличивает плотность кода.
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="margin">Белое поле вокруг кода</label>
+          <select id="margin">
+            <option value="4" selected>Стандартное — 4 модуля</option>
+            <option value="6">Увеличенное — 6 модулей</option>
+            <option value="8">Большое — 8 модулей</option>
+          </select>
+          <span class="hint">
+            Поле будет окрашено в выбранный цвет фона.
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="fileName">Имя файла</label>
+          <input id="fileName" type="text" value="qr-code" maxlength="100">
+        </div>
+      </div>
+
+      <div id="colorWarning" class="message warning" role="status"></div>
+      <div id="generateMessage" class="message" role="status" aria-live="polite"></div>
+
+      <div class="actions">
+        <button class="button2777" id="generateBtn" type="button">
+          Создать QR-код
+        </button>
+        <button class="button2777 secondary" id="downloadBtn" type="button" disabled>
+          Скачать PNG
+        </button>
+        <button class="button2777 secondary" id="copyImageBtn" type="button" disabled>
+          Копировать изображение
+        </button>
+      </div>
+
+      <div id="previewWrap">
+        <p>Предпросмотр:</p>
+        <canvas id="qrPreview" aria-label="Созданный QR-код"></canvas>
+      </div>
+
+      <!-- Служебный контейнер библиотеки генерации -->
+      <div id="qrWork" aria-hidden="true"></div>
+    </section>
+
+    <section class="card" aria-labelledby="scannerTitle">
+      <h2 id="scannerTitle">Сканирование из изображения</h2>
+
+      <div class="form-group">
+        <label for="scanFile">Выберите фотографию или изображение</label>
+        <input id="scanFile" type="file" accept="image/*">
+        <span class="hint">
+          На телефоне можно выбрать фотографию или сделать новый снимок,
+          если это предлагает устройство. Файл обрабатывается в браузере.
+        </span>
+      </div>
+
+      <div class="actions">
+        <button class="button2777" id="scanBtn" type="button">
+          Сканировать
+        </button>
+        <button class="button2777 secondary" id="clearScanBtn" type="button">
+          Очистить
+        </button>
+      </div>
+
+      <div id="scanMessage" class="message" role="status" aria-live="polite"></div>
+
+      <div class="form-group" style="margin-top: 18px;">
+        <label for="scanResult">Результат</label>
+        <textarea
+          id="scanResult"
+          readonly
+          placeholder="Здесь появится содержимое QR-кода"
+        ></textarea>
+      </div>
+
+      <div class="actions result-actions">
+        <button class="button2777 secondary" id="copyResultBtn" type="button" disabled>
+          Копировать результат
+        </button>
+        <button class="button2777 secondary" id="useResultBtn" type="button" disabled>
+          Перенести в генератор
+        </button>
+      </div>
+
+      <span class="hint">
+        Ссылки из неизвестных QR-кодов могут быть опасны. Проверяйте адрес перед открытием.
+      </span>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+
+    const typeSelect = $("type");
+    const colorDark = $("colorDark");
+    const colorLight = $("colorLight");
+    const generateMessage = $("generateMessage");
+    const scanMessage = $("scanMessage");
+    const qrPreview = $("qrPreview");
+    const qrWork = $("qrWork");
+
+    let hasQRCode = false;
+    let scanVersion = 0;
+
+    function setMessage(element, text, type = "") {
+      element.textContent = text;
+      element.className = "message" + (type ? " " + type : "");
+    }
+
+    function updateFields() {
+      document.querySelectorAll("[data-fields]").forEach((section) => {
+        section.hidden = section.dataset.fields !== typeSelect.value;
+      });
+
+      updateWifiFields();
+    }
+
+    function updateWifiFields() {
+      $("wifiPasswordGroup").hidden = $("wifiSecurity").value === "nopass";
+    }
+
+    function requireValue(value, message) {
+      if (!value.trim()) {
+        throw new Error(message);
+      }
+      return value.trim();
+    }
+
+    function validateUrl(value) {
+      let url;
+
+      try {
+        url = new URL(value);
+      } catch {
+        throw new Error("Введите корректную ссылку, например https://example.com.");
+      }
+
+      if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error("Для ссылки разрешены только протоколы http и https.");
+      }
+
+      return url.href;
+    }
+
+    function validateEmail(value) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        throw new Error("Введите корректный адрес электронной почты.");
+      }
+      return value;
+    }
+
+    function normalizePhone(value) {
+      const cleaned = value.trim().replace(/[\s().-]/g, "");
+
+      if (!/^\+?[0-9]{3,20}$/.test(cleaned)) {
+        throw new Error("Введите корректный номер телефона.");
+      }
+
+      return cleaned;
+    }
+
+    function escapeWifi(value) {
+      return value.replace(/([\\;,:"])/g, "\\$1");
+    }
+
+    function escapeVCard(value) {
+      return value
+        .replace(/\\/g, "\\\\")
+        .replace(/\r\n|\r|\n/g, "\\n")
+        .replace(/;/g, "\\;")
+        .replace(/,/g, "\\,");
+    }
+
+    function buildContent() {
+      switch (typeSelect.value) {
+        case "text":
+          if (!$("textContent").value.trim()) {
+            throw new Error("Введите текст.");
+          }
+          return $("textContent").value;
+
+        case "url":
+          return validateUrl(
+            requireValue($("urlContent").value, "Введите ссылку.")
+          );
+
+        case "wifi": {
+          const ssid = $("wifiSsid").value;
+
+          if (!ssid.trim()) {
+            throw new Error("Введите название сети Wi-Fi.");
+          }
+
+          const security = $("wifiSecurity").value;
+          const password = $("wifiPassword").value;
+
+          if (security !== "nopass" && !password) {
+            throw new Error("Введите пароль Wi-Fi.");
+          }
+
+          return (
+            "WIFI:T:" + security +
+            ";S:" + escapeWifi(ssid) +
+            (security !== "nopass" ? ";P:" + escapeWifi(password) : "") +
+            ";H:" + ($("wifiHidden").checked ? "true" : "false") +
+            ";;"
+          );
+        }
+
+        case "email": {
+          const email = validateEmail(
+            requireValue($("emailAddress").value, "Введите адрес электронной почты.")
+          );
+
+          const params = new URLSearchParams();
+
+          if ($("emailSubject").value) {
+            params.set("subject", $("emailSubject").value);
+          }
+
+          if ($("emailBody").value) {
+            params.set("body", $("emailBody").value);
+          }
+
+          const query = params.toString().replace(/\+/g, "%20");
+          return "mailto:" + email + (query ? "?" + query : "");
+        }
+
+        case "phone":
+          return "tel:" + normalizePhone(
+            requireValue($("phoneNumber").value, "Введите номер телефона.")
+          );
+
+        case "sms": {
+          const number = normalizePhone(
+            requireValue($("smsNumber").value, "Введите номер телефона.")
+          );
+          const body = $("smsBody").value;
+
+          return "sms:" + number +
+            (body ? "?body=" + encodeURIComponent(body) : "");
+        }
+
+        case "contact": {
+          const first = $("contactFirst").value.trim();
+          const last = $("contactLast").value.trim();
+          const phone = $("contactPhone").value.trim();
+          const email = $("contactEmail").value.trim();
+          const org = $("contactOrg").value.trim();
+          const url = $("contactUrl").value.trim();
+
+          if (!first && !last) {
+            throw new Error("Укажите имя или фамилию контакта.");
+          }
+
+          const lines = [
+            "BEGIN:VCARD",
+            "VERSION:3.0",
+            "N:" + escapeVCard(last) + ";" + escapeVCard(first) + ";;;",
+            "FN:" + escapeVCard([first, last].filter(Boolean).join(" "))
+          ];
+
+          if (phone) {
+            lines.push("TEL;TYPE=CELL:" + normalizePhone(phone));
+          }
+
+          if (email) {
+            lines.push("EMAIL:" + escapeVCard(validateEmail(email)));
+          }
+
+          if (org) {
+            lines.push("ORG:" + escapeVCard(org));
+          }
+
+          if (url) {
+            lines.push("URL:" + escapeVCard(validateUrl(url)));
+          }
+
+          lines.push("END:VCARD");
+          return lines.join("\r\n");
+        }
+
+        default:
+          throw new Error("Неизвестный тип данных.");
+      }
+    }
+
+    function luminance(hex) {
+      const rgb = [1, 3, 5].map((position) => {
+        const value = parseInt(hex.slice(position, position + 2), 16) / 255;
+        return value <= 0.04045
+          ? value / 12.92
+          : Math.pow((value + 0.055) / 1.055, 2.4);
+      });
+
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function updateColorWarning() {
+      const dark = luminance(colorDark.value);
+      const light = luminance(colorLight.value);
+      const ratio = (Math.max(dark, light) + 0.05) /
+        (Math.min(dark, light) + 0.05);
+
+      if (dark >= light || ratio < 4.5) {
+        $("colorWarning").textContent =
+          "Предупреждение: для надёжного сканирования выбирайте тёмные модули " +
+          "и светлый, хорошо контрастирующий фон.";
+      } else {
+        $("colorWarning").textContent = "";
+      }
+    }
+
+    function resetGenerated() {
+      hasQRCode = false;
+      $("downloadBtn").disabled = true;
+      $("copyImageBtn").disabled = true;
+      $("previewWrap").style.display = "none";
+      qrWork.replaceChildren();
+    }
+
+    function generateQR() {
+      resetGenerated();
+      setMessage(generateMessage, "");
+
+      try {
+        if (typeof QRCode === "undefined" || !QRCode.CorrectLevel) {
+          throw new Error(
+            "Библиотека QRCode не загружена. Проверьте файл JSmin/qrcode.min.js."
+          );
+        }
+
+        const content = buildContent();
+        const outputSize = Number($("size").value);
+        const marginModules = Number($("margin").value);
+        const correction = $("correction").value;
+
+        /*
+          Сначала библиотека строит QR-код. Затем используем её матрицу,
+          чтобы отрисовать модули с целочисленным размером и корректным
+          защитным полем.
+        */
+        const qr = new QRCode(qrWork, {
+          text: content,
+          width: 256,
+          height: 256,
+          colorDark: colorDark.value,
+          colorLight: colorLight.value,
+          correctLevel: QRCode.CorrectLevel[correction]
+        });
+
+        const model = qr._oQRCode;
+
+        if (
+          !model ||
+          typeof model.getModuleCount !== "function" ||
+          typeof model.isDark !== "function"
+        ) {
+          throw new Error(
+            "Эта версия qrcode.min.js несовместима с отрисовкой. " +
+            "Используйте библиотеку davidshimjs/qrcodejs."
+          );
+        }
+
+        const moduleCount = model.getModuleCount();
+        const totalModules = moduleCount + marginModules * 2;
+        const moduleSize = Math.floor(outputSize / totalModules);
+
+        if (moduleSize < 1) {
+          throw new Error(
+            "Данные слишком объёмные для выбранного размера. " +
+            "Выберите изображение большего размера."
+          );
+        }
+
+        qrPreview.width = outputSize;
+        qrPreview.height = outputSize;
+
+        const context = qrPreview.getContext("2d");
+
+        if (!context) {
+          throw new Error("Не удалось создать изображение в этом браузере.");
+        }
+
+        context.fillStyle = colorLight.value;
+        context.fillRect(0, 0, outputSize, outputSize);
+
+        const actualCodeSize = moduleCount * moduleSize;
+        const offset = Math.floor((outputSize - actualCodeSize) / 2);
+
+        context.fillStyle = colorDark.value;
+
+        for (let row = 0; row < moduleCount; row++) {
+          for (let col = 0; col < moduleCount; col++) {
+            if (model.isDark(row, col)) {
+              context.fillRect(
+                offset + col * moduleSize,
+                offset + row * moduleSize,
+                moduleSize,
+                moduleSize
+              );
+            }
+          }
+        }
+
+        hasQRCode = true;
+        $("downloadBtn").disabled = false;
+        $("copyImageBtn").disabled = false;
+        $("previewWrap").style.display = "block";
+
+        setMessage(
+          generateMessage,
+          "QR-код создан. Перед публикацией проверьте его сканирование.",
+          "success"
+        );
+      } catch (error) {
+        console.error(error);
+        setMessage(
+          generateMessage,
+          "Не удалось создать QR-код: " +
+            (error.message || "возможно, данных слишком много."),
+          "error"
+        );
+      }
+    }
+
+    function safeFileName(value) {
+      const cleaned = value
+        .trim()
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+        .replace(/[. ]+$/g, "")
+        .replace(/\.png$/i, "");
+
+      return (cleaned || "qr-code").slice(0, 100) + ".png";
+    }
+
+    function downloadQR() {
+      if (!hasQRCode) return;
+
+      try {
+        const link = document.createElement("a");
+        link.download = safeFileName($("fileName").value);
+        link.href = qrPreview.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } catch (error) {
+        setMessage(generateMessage, "Не удалось скачать изображение.", "error");
+      }
+    }
+
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("Не удалось подготовить изображение."));
+        }, "image/png");
+      });
+    }
+
+    async function copyImage() {
+      if (!hasQRCode) return;
+
+      try {
+        if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+          throw new Error(
+            "Копирование изображения недоступно. Скачайте PNG вместо этого."
+          );
+        }
+
+        const blob = await canvasToBlob(qrPreview);
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": blob })
+        ]);
+
+        setMessage(generateMessage, "Изображение скопировано.", "success");
+      } catch (error) {
+        setMessage(
+          generateMessage,
+          error.message || "Не удалось скопировать изображение.",
+          "error"
+        );
+      }
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+
+      throw new Error(
+        "Буфер обмена недоступен. Выделите результат и скопируйте его вручную."
+      );
+    }
+
+    async function loadImage(file) {
+      const objectUrl = URL.createObjectURL(file);
+
+      try {
+        const image = new Image();
+        image.src = objectUrl;
+
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(
+            new Error("Не удалось открыть изображение.")
+          );
+        });
+
+        return image;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    async function scanImage() {
+      const version = ++scanVersion;
+      const file = $("scanFile").files[0];
+
+      $("scanResult").value = "";
+      $("copyResultBtn").disabled = true;
+      $("useResultBtn").disabled = true;
+
+      if (!file) {
+        setMessage(scanMessage, "Сначала выберите изображение.", "error");
+        return;
+      }
+
+      if (file.size > 30 * 1024 * 1024) {
+        setMessage(scanMessage, "Размер файла не должен превышать 30 МБ.", "error");
+        return;
+      }
+
+      setMessage(scanMessage, "Сканирование изображения…");
+
+      try {
+        const image = await loadImage(file);
+        let result = null;
+        let detectorAvailable = false;
+
+        if ("BarcodeDetector" in window) {
+          try {
+            const formats = await BarcodeDetector.getSupportedFormats();
+
+            if (formats.includes("qr_code")) {
+              detectorAvailable = true;
+              const detector = new BarcodeDetector({ formats: ["qr_code"] });
+              const codes = await detector.detect(image);
+
+              if (codes.length) {
+                result = codes[0].rawValue;
+              }
+            }
+          } catch (error) {
+            console.warn("Встроенный сканер недоступен:", error);
+          }
+        }
+
+        if (result === null && typeof jsQR === "function") {
+          const canvas = document.createElement("canvas");
+
+          // Ограничиваем размер для экономии памяти на больших фотографиях.
+          const maxSide = 3000;
+          const scale = Math.min(
+            1,
+            maxSide / Math.max(image.naturalWidth, image.naturalHeight)
+          );
+
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+
+          if (!context) {
+            throw new Error("Не удалось обработать изображение.");
+          }
+
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+          const imageData = context.getImageData(
+            0, 0, canvas.width, canvas.height
+          );
+
+          const code = jsQR(
+            imageData.data,
+            imageData.width,
+            imageData.height,
+            { inversionAttempts: "attemptBoth" }
+          );
+
+          if (code) {
+            result = code.data;
+          }
+        }
+
+        if (version !== scanVersion) return;
+
+        if (result === null) {
+          if (!detectorAvailable && typeof jsQR !== "function") {
+            throw new Error(
+              "Встроенный QR-сканер недоступен. Добавьте библиотеку " +
+              "JSmin/jsQR.min.js и обновите страницу."
+            );
+          }
+
+          throw new Error(
+            "QR-код не найден. Попробуйте более чёткое фото, " +
+            "приблизьте код или обрежьте лишние области."
+          );
+        }
+
+        $("scanResult").value = result;
+        $("copyResultBtn").disabled = false;
+        $("useResultBtn").disabled = false;
+        setMessage(scanMessage, "QR-код успешно распознан.", "success");
+      } catch (error) {
+        if (version !== scanVersion) return;
+
+        console.error(error);
+        setMessage(
+          scanMessage,
+          error.message || "Не удалось обработать изображение.",
+          "error"
+        );
+      }
+    }
+
+    function clearScan() {
+      scanVersion++;
+      $("scanFile").value = "";
+      $("scanResult").value = "";
+      $("copyResultBtn").disabled = true;
+      $("useResultBtn").disabled = true;
+      setMessage(scanMessage, "");
+    }
+
+    typeSelect.addEventListener("change", updateFields);
+    $("wifiSecurity").addEventListener("change", updateWifiFields);
+    colorDark.addEventListener("input", updateColorWarning);
+    colorLight.addEventListener("input", updateColorWarning);
+
+    $("generateBtn").addEventListener("click", generateQR);
+    $("downloadBtn").addEventListener("click", downloadQR);
+    $("copyImageBtn").addEventListener("click", copyImage);
+
+    $("scanBtn").addEventListener("click", scanImage);
+    $("clearScanBtn").addEventListener("click", clearScan);
+
+    $("scanFile").addEventListener("change", () => {
+      scanVersion++;
+      $("scanResult").value = "";
+      $("copyResultBtn").disabled = true;
+      $("useResultBtn").disabled = true;
+      setMessage(scanMessage, "");
+    });
+
+    $("copyResultBtn").addEventListener("click", async () => {
+      try {
+        await copyText($("scanResult").value);
+        setMessage(scanMessage, "Результат скопирован.", "success");
+      } catch (error) {
+        setMessage(scanMessage, error.message, "error");
+      }
+    });
+
+    $("useResultBtn").addEventListener("click", () => {
+      typeSelect.value = "text";
+      updateFields();
+      $("textContent").value = $("scanResult").value;
+      resetGenerated();
+      setMessage(generateMessage, "Данные перенесены. Нажмите «Создать QR-код».", "success");
+      $("textContent").focus();
+      $("textContent").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    updateFields();
+    updateColorWarning();
+  </script>
+</body>
+</html>
