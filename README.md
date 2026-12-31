@@ -1,5 +1,4 @@
 # HENCORE OS Portable
-<iframe   src="https://igor02022010.github.io/HENCORE-OS-Portable/"   title="HENCORE OS Portable"   width="100%" height="650px" style="border: 1px solid #333; border-radius: 12px;" allow="fullscreen; clipboard-read; clipboard-write" loading="lazy"></iframe>
 
 **HENCORE OS Portable** — портативный персиковый веб-топ: рабочая среда, работающая в браузере и написанная на HTML, CSS и JavaScript.
 
