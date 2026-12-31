@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><script src="FocusIframe.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MD Editor</title>
+<link rel="stylesheet" href="ScroBaApp.css">
+  <!-- CodeMirror 5 -->
+  <link
+    rel="stylesheet"
+    href="JSmin/codemirror.min.css"
+  >
+  <link
+    rel="stylesheet"
+    href="JSmin/material-darker.min.css"
+  >
+
+  <style>
+    :root {
+      color-scheme: dark;
+--bg: #10141c;
+--surface: #1a202c;
+--text: #e5eaf2;
+--muted: #9aa8bb;
+--border: #303a4a;
+--accent: #f7a781;
+--accent-hover: #ef9167;
+--button: #222b39;
+--button-hover: #303b4d;
+--code-bg: #252e3c;
+--shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    body.dark {
+      color-scheme: light;
+--bg: #10141c;
+--surface: #1a202c;
+--text: #e5eaf2;
+--muted: #9aa8bb;
+--border: #303a4a;
+--accent: #f7a781;
+--accent-hover: #ef9167;
+--button: #222b39;
+--button-hover: #303b4d;
+--code-bg: #252e3c;
+--shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      min-height: 36px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--button);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--button-hover);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .brand {
+      margin-right: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .file-name {
+      width: 180px;
+      min-width: 110px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+      padding: 12px;
+    }
+
+    .workspace.editor-only,
+    .workspace.preview-only {
+      grid-template-columns: 1fr;
+    }
+
+    .workspace.editor-only .preview-panel,
+    .workspace.preview-only .editor-panel {
+      display: none;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .editor-container {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .CodeMirror {
+      height: 100%;
+      padding: 8px 0;
+      background: var(--surface);
+      color: var(--text);
+      font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Monaco,
+        Consolas, monospace;
+    }
+
+    .CodeMirror-gutters {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .CodeMirror-linenumber {
+      color: var(--muted);
+    }
+
+    .CodeMirror-cursor {
+      border-left-color: var(--text);
+    }
+
+    .CodeMirror-selected {
+      background: rgba(129, 122, 247, 0.25) !important;
+    }
+
+    .preview {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 24px 30px;
+      overflow-wrap: anywhere;
+      line-height: 1.7;
+    }
+
+    .preview > :first-child {
+      margin-top: 0;
+    }
+
+    .preview h1,
+    .preview h2 {
+      padding-bottom: 0.3em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .preview a {
+      color: var(--accent);
+    }
+
+    .preview img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .preview blockquote {
+      margin-left: 0;
+      padding-left: 16px;
+      border-left: 4px solid var(--accent);
+      color: var(--muted);
+    }
+
+    .preview code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--code-bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco,
+        Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    .preview pre {
+      overflow: auto;
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--code-bg);
+    }
+
+    .preview pre code {
+      padding: 0;
+      background: transparent;
+    }
+
+    .preview table {
+      display: block;
+      width: max-content;
+      max-width: 100%;
+      overflow: auto;
+      border-collapse: collapse;
+    }
+
+    .preview th,
+    .preview td {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+    }
+
+    .preview th {
+      background: var(--code-bg);
+    }
+
+    .preview hr {
+      height: 1px;
+      border: 0;
+      background: var(--border);
+    }
+
+    .statusbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    #libraryError {
+      display: none;
+      padding: 10px 16px;
+      background: #b91c1c;
+      color: white;
+    }
+
+    @media (max-width: 800px) {
+      body {
+        overflow: auto;
+      }
+
+      .workspace {
+        min-height: 70vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(300px, 1fr) minmax(300px, 1fr);
+      }
+
+      .workspace.editor-only,
+      .workspace.preview-only {
+        grid-template-rows: minmax(500px, 1fr);
+      }
+
+      .spacer {
+        display: none;
+      }
+
+      .preview {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+
+
+    <input
+      id="fileName"
+      class="file-name"
+      type="text"
+      value="document.md"
+      aria-label="Имя файла"
+      title="Имя файла для сохранения"
+    >
+
+    <div class="toolbar-group">
+      <button id="newBtn" type="button">Новый</button>
+      <button id="openBtn" type="button">Открыть</button>
+      <button id="saveBtn" style="color: var(--bg)" class="primary" type="button">Скачать .md</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="toolbar-group" aria-label="Режим отображения">
+      <button id="splitBtn" class="active" type="button">Рядом</button>
+      <button id="editorOnlyBtn" type="button">Редактор</button>
+      <button id="previewOnlyBtn" type="button">Предпросмотр</button>
+    </div>
+
+    <button id="themeBtn" type="button">Первая подсветка</button>
+  </header>
+
+  <div id="libraryError" role="alert">
+    Не удалось загрузить библиотеки. Проверьте подключение к интернету и
+    обновите страницу.
+  </div>
+
+  <main id="workspace" class="workspace">
+    <section class="panel editor-panel" aria-label="Редактор Markdown">
+      <div class="panel-header">
+        <span>Редактор</span>
+        <span>Markdown</span>
+      </div>
+      <div class="editor-container">
+        <textarea id="editor" aria-label="Текст Markdown"></textarea>
+      </div>
+    </section>
+
+    <section class="panel preview-panel" aria-label="Предпросмотр Markdown">
+      <div class="panel-header">
+        <span>Предпросмотр</span>
+        <span>HTML</span>
+      </div>
+      <div id="preview" class="preview"></div>
+    </section>
+  </main>
+
+  <footer style="position:fixed; left:0; right: 0; bottom: 0" class="statusbar">
+    <span id="status">Готово</span>
+    <span id="stats">0 символов</span>
+  </footer>
+
+  <input
+    id="fileInput"
+    type="file"
+    accept=".md,.markdown,.txt,text/markdown,text/plain"
+    hidden
+  >
+
+  <script src="JSmin/codemirror.min.js"></script>
+  <script src="JSmin/xml.min.js"></script>
+  <script src="JSmin/markdown.min.js"></script>
+  <script src="JSmin/marked.min.js"></script>
+  <script src="JSmin/purify.min.js"></script>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+
+      if (!window.CodeMirror || !window.marked || !window.DOMPurify) {
+        $("libraryError").style.display = "block";
+        return;
+      }
+
+      const initialText = `# Добро пожаловать в MD Editor
+
+Редактируйте Markdown слева — результат появится справа.
+
+## Возможности
+
+- Подсветка синтаксиса
+- Открытие и скачивание файлов
+- Предпросмотр в реальном времени
+- Светлая и тёмная темы
+
+### Пример кода
+
+\`\`\`js
+console.log("Привет, Markdown!");
+\`\`\`
+
+> Совет: нажмите Ctrl+S или Cmd+S, чтобы скачать файл.
+`;
+
+      const editor = CodeMirror.fromTextArea($("editor"), {
+        mode: "markdown",
+        lineNumbers: true,
+        lineWrapping: true,
+        indentUnit: 2,
+        tabSize: 2,
+        theme: "default"
+      });
+
+      let dirty = false;
+      let currentTheme = "light";
+
+      marked.setOptions({
+        gfm: true,
+        breaks: false
+      });
+
+      function render() {
+        const text = editor.getValue();
+        const html = marked.parse(text);
+
+        // Markdown может содержать HTML, поэтому очищаем результат.
+        $("preview").innerHTML = DOMPurify.sanitize(html);
+        $("stats").textContent = `${text.length} символов · ${editor.lineCount()} строк`;
+      }
+
+      function setStatus(message) {
+        $("status").textContent = message;
+      }
+
+      function confirmDiscard() {
+        return !dirty || confirm(
+          "Есть несохранённые изменения. Продолжить и потерять их?"
+        );
+      }
+
+      function safeFileName(value) {
+        let name = value.trim().replace(/[\\/:*?"<>|]/g, "_");
+        if (!name) name = "document.md";
+        if (!/\.(md|markdown)$/i.test(name)) name += ".md";
+        return name;
+      }
+
+      function saveFile() {
+        const name = safeFileName($("fileName").value);
+        $("fileName").value = name;
+
+        const blob = new Blob([editor.getValue()], {
+          type: "text/markdown;charset=utf-8"
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        dirty = false;
+        setStatus(`Файл «${name}» отправлен на скачивание`);
+      }
+
+      function openFile() {
+        if (!confirmDiscard()) return;
+        $("fileInput").value = "";
+        $("fileInput").click();
+      }
+
+      $("fileInput").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        try {
+          const text = await file.text();
+          editor.setValue(text);
+          editor.clearHistory();
+          $("fileName").value = file.name;
+          dirty = false;
+          setStatus(`Открыт файл «${file.name}»`);
+        } catch (error) {
+          console.error(error);
+          setStatus("Не удалось открыть файл");
+          alert("Не удалось прочитать файл.");
+        }
+      });
+
+      $("newBtn").addEventListener("click", () => {
+        if (!confirmDiscard()) return;
+        editor.setValue("");
+        editor.clearHistory();
+        $("fileName").value = "document.md";
+        dirty = false;
+        setStatus("Новый документ");
+        editor.focus();
+      });
+
+      $("openBtn").addEventListener("click", openFile);
+      $("saveBtn").addEventListener("click", saveFile);
+
+      function setView(view) {
+        const workspace = $("workspace");
+        workspace.classList.remove("editor-only", "preview-only");
+
+        if (view === "editor") workspace.classList.add("editor-only");
+        if (view === "preview") workspace.classList.add("preview-only");
+
+        $("splitBtn").classList.toggle("active", view === "split");
+        $("editorOnlyBtn").classList.toggle("active", view === "editor");
+        $("previewOnlyBtn").classList.toggle("active", view === "preview");
+
+        requestAnimationFrame(() => editor.refresh());
+      }
+
+      $("splitBtn").addEventListener("click", () => setView("split"));
+      $("editorOnlyBtn").addEventListener("click", () => setView("editor"));
+      $("previewOnlyBtn").addEventListener("click", () => setView("preview"));
+
+      $("themeBtn").addEventListener("click", () => {
+        currentTheme = currentTheme === "light" ? "dark" : "light";
+        const isDark = currentTheme === "dark";
+
+        document.body.classList.toggle("dark", isDark);
+        editor.setOption("theme", isDark ? "material-darker" : "default");
+        $("themeBtn").textContent = isDark ? "Вторая подсветка" : "Первая подсветка";
+      });
+
+      editor.on("change", () => {
+        dirty = true;
+        render();
+        setStatus("Есть несохранённые изменения");
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (!(event.ctrlKey || event.metaKey)) return;
+
+        const key = event.key.toLowerCase();
+        if (key === "s") {
+          event.preventDefault();
+          saveFile();
+        } else if (key === "o") {
+          event.preventDefault();
+          openFile();
+        }
+      });
+
+      window.addEventListener("beforeunload", (event) => {
+        if (!dirty) return;
+        event.preventDefault();
+        event.returnValue = "";
+      });
+
+      editor.setValue(initialText);
+      editor.clearHistory();
+      dirty = false;
+      render();
+      setStatus("Готово");
+      editor.refresh();
+    })();
+  </script>
+</body>
+</html>
